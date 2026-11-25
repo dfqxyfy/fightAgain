@@ -1,0 +1,14 @@
+{
+    "header":["id","name","iconstr","bigiconstr","skilldes","skilltype","cdtime","continuetime","skillbuff","attackbuff","ohtervalue"],
+    "rows":{
+        "1":["1","死亡左轮","jineng_8_2","jineng_8","在一定时间内药丸伤害<color=#b92e3b>+1000%</color>，并且无冷却，持续<color=#b92e3b>3</color>秒","1","130","5","232,229","",""],
+        "2":["2","快速把枪","jineng_7_2","jineng_7","基础攻速<color=#b92e3b>+10%</color>","2","0","0","34","",""],
+        "3":["3","潮汐","jineng_6_2","jineng_6","释放<color=#b92e3b>海浪</color>，<color=#b92e3b>击退</color>所有病毒一段距离","1","120","0","","28",""],
+        "4":["4","寒潮","jineng_5_2","jineng_5","攻击附带<color=#b92e3b>5%</color>减速效果","2","0","0","230","",""],
+        "5":["5","冰雪","jineng_3_2","jineng_3","释放<color=#b92e3b>冰雪</color>，冰冻病毒，持续<color=#b92e3b>6</color>秒","1","120","6","","29",""],
+        "6":["6","雪球","jineng_4_2","jineng_4","每10秒释放一颗<color=#b92e3b>越滚越大</color>的雪球","2","10","5","","29","58"],
+        "7":["7","来都来了","jineng_1_2","jineng_1","释放一个<color=#b92e3b>热吻</color>，对全屏单位造成伤害，并附带<color=#b92e3b>重伤</color>效果","1","150","0","","30",""],
+        "8":["8","超级暴击","jineng_2_2","jineng_2","基础暴击伤害<color=#b92e3b>+50%</color>","2","0","0","120","",""]
+    },
+    "cname":"dragonroleskill"
+}

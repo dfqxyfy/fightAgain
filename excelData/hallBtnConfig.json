@@ -1,0 +1,22 @@
+{
+    "header":["id","leftOrRight","iconName","spineName","viewName","showName","redpointType","unlock","showrule"],
+    "rows":{
+        "1":["1","0","moreGame","","","更多游戏","10","",""],
+        "2":["2","2","","icon_1","UI_JiJinView","基金","12","6",""],
+        "3":["3","2","","icon_4","UI_ZhanLingView","通行证","11","4",""],
+        "4":["4","2","weaponTask","baoxiang_icon3","UI_WeaponTaskView","神器任务","888","8",""],
+        "5":["5","1","task","","UI_TaskView","每日任务","4","4",""],
+        "6":["6","1","","chouka_icon","UI_GetGoodProp","英雄秘宝","","10",""],
+        "7":["7","1","micangbaoxiang","baoxiang_icon2","","藏品宝箱","","5",""],
+        "8":["8","1","levelChange","","UI_ChangeLevel","关卡选择","","3",""],
+        "9":["9","3","setting","","UI_Setting","设置","","",""],
+        "10":["10","3","sign","","UI_Signin","签到","5","",""],
+        "11":["11","0","gift","","UI_Sidebar","启动有礼","","",""],
+        "12":["12","2","addzhuomian","","UI_AddZuoMian","添加桌面","","",""],
+        "13":["13","3","gonggao","","UI_GameGongGao","公告","9","",""],
+        "14":["14","0","youxiquan","","","游戏圈","","",""],
+        "15":["15","0","dingyue","","UI_DingYue","订阅","","",""],
+        "16":["16","0","zhibogame","","UI_MoreGame","主播热玩","","",""]
+    },
+    "cname":"hallBtnConfig"
+}

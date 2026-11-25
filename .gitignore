@@ -1,0 +1,8 @@
+# 外链与私有配置
+excelData_src_link
+assets/from_dragonFighting_resources
+assets/from_dragonFighting_animation
+project.private.config.json
+.DS_Store
+*.log
+node_modules/

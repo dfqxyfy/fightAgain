@@ -1,0 +1,11 @@
+{
+    "header":["id","roleres","txres","name","quality","iconName","atkadd","atkspeedadd","zhudongskill","beidongskill","skindes","gamepropid"],
+    "rows":{
+        "1":["1","zhujue_01","","小心心","1","role_1","1","1","","","保护我方小心心","1101"],
+        "2":["2","eff_role_zuoluo","eff_role_zuoluo_tx","佐罗","5","role_2","1","1","1","2","来自神秘的西部力量","1102"],
+        "3":["3","eff_role_haiwang","eff_role_haiwang_tx","海王","5","role_3","1","1","3","4","多来点水吧","1103"],
+        "4":["4","eff_role_xuewang","eff_role_xuewang_tx","雪王","5","role_4","1","1","5","6","东方明珠之敌","1104"],
+        "5":["5","eff_role_hongjie","eff_role_hongjie_tx","红姐","5","role_5","1","1","7","8","小病毒们来都来了，那就都别走了","1105"]
+    },
+    "cname":"dragonrole"
+}

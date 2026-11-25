@@ -1,0 +1,16 @@
+{
+    "header":["id","name","viewName","unlockIcon","unlock","infoStr","isShow","nowSave"],
+    "rows":{
+        "10001":["10001","升级界面","Module_UpLevel","icon_dazao","2","","0",""],
+        "10002":["10002","困难模式","KunNanGame","icon_kunnan","9","可以挑战更高难度了","1",""],
+        "10003":["10003","地狱模式","DiYuGame","icon_diyu","16","可以挑战顶级难度了","1",""],
+        "10004":["10004","每日任务","UI_TaskView","icon_task","4","在这里可以完成日常任务获得丰富的奖励","1",""],
+        "10005":["10005","战令","UI_ZhanLingView","icon_zhanling","4","完成每日任务并领取奖励，可获得经验，达到对应等级可获得奖励","1","1"],
+        "10007":["10007","成长基金","UI_JiJinView","icon_jijin","6","超多钻石，成长加速！","1","1"],
+        "10009":["10009","藏品宝箱","SecretGiftBox","icon_miCang","5","紧跟潮流小心心，藏品堆成山，属性全拉满","1","1"],
+        "10011":["10011","英雄秘宝","UI_GetGoodProp","icon_ka","10","潮流小心心岂能没家伙？开箱拎把神装，打怪耍帅两不误！","1","1"],
+        "10012":["10012","藏品界面","Module_Collectibles","icon_activity","5","大道三千，氪佬第一！！","1","1"],
+        "10020":["10020","神话任务","UI_WeaponTaskView","weaponTask","8","神兵出世，尽入我手！","1","1"]
+    },
+    "cname":"module_unlock"
+}

@@ -1,0 +1,7 @@
+{
+    "header":["id","keyPrice","onePrice","tenPrice","pickCount1","pickCount2","normalgailv","tengailv","rule","addWeight","stayTime","weaponArray","duihuanScaleHong","duihuanScaleCheng"],
+    "rows":{
+        "1":["1","500","1006,1","1006,9","30","100","3,3,61.5;3,10,24.55;3,20,7.5;4,1,3.6;4,2,1.6;4,3,1;5,1,0.45;5,2,0.3","3,3,61.5;3,10,24.55;3,20,7.5;4,1,3.6;4,2,1.6;4,3,1;5,1,0.45;5,2,0.3","紫色武器：<color=#3e8c21>93.55%</color>\n橙色武器：<color=#3e8c21>6.2%</color>\n红色武器：<color=#3e8c21>0.75%</color>\n30连<color=#3e8c21>必出</color>一个橙色碎片\n100抽可<color=#3e8c21>自选</color>一个 红色碎片\n当期的up武器碎片会<color=#3e8c21>更高概率出现</color>","90","2","3,27,34;23,24,31;10,25,33;5,26,32;6,27,34;8,24,31;11,25,33;18,26,32;22,27,34;21,24,31;3,27,34;23,24,31","20","15"]
+    },
+    "cname":"goldBoxConfig"
+}

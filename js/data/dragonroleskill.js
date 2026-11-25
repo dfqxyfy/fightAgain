@@ -1,0 +1,107 @@
+// auto-generated from excelData/dragonroleskill.json
+module.exports = [
+  {
+    "id": "1",
+    "name": "死亡左轮",
+    "iconstr": "jineng_8_2",
+    "bigiconstr": "jineng_8",
+    "skilldes": "在一定时间内药丸伤害<color=#b92e3b>+1000%</color>，并且无冷却，持续<color=#b92e3b>3</color>秒",
+    "skilltype": "1",
+    "cdtime": "130",
+    "continuetime": "5",
+    "skillbuff": "232,229",
+    "attackbuff": "",
+    "ohtervalue": ""
+  },
+  {
+    "id": "2",
+    "name": "快速把枪",
+    "iconstr": "jineng_7_2",
+    "bigiconstr": "jineng_7",
+    "skilldes": "基础攻速<color=#b92e3b>+10%</color>",
+    "skilltype": "2",
+    "cdtime": "0",
+    "continuetime": "0",
+    "skillbuff": "34",
+    "attackbuff": "",
+    "ohtervalue": ""
+  },
+  {
+    "id": "3",
+    "name": "潮汐",
+    "iconstr": "jineng_6_2",
+    "bigiconstr": "jineng_6",
+    "skilldes": "释放<color=#b92e3b>海浪</color>，<color=#b92e3b>击退</color>所有病毒一段距离",
+    "skilltype": "1",
+    "cdtime": "120",
+    "continuetime": "0",
+    "skillbuff": "",
+    "attackbuff": "28",
+    "ohtervalue": ""
+  },
+  {
+    "id": "4",
+    "name": "寒潮",
+    "iconstr": "jineng_5_2",
+    "bigiconstr": "jineng_5",
+    "skilldes": "攻击附带<color=#b92e3b>5%</color>减速效果",
+    "skilltype": "2",
+    "cdtime": "0",
+    "continuetime": "0",
+    "skillbuff": "230",
+    "attackbuff": "",
+    "ohtervalue": ""
+  },
+  {
+    "id": "5",
+    "name": "冰雪",
+    "iconstr": "jineng_3_2",
+    "bigiconstr": "jineng_3",
+    "skilldes": "释放<color=#b92e3b>冰雪</color>，冰冻病毒，持续<color=#b92e3b>6</color>秒",
+    "skilltype": "1",
+    "cdtime": "120",
+    "continuetime": "6",
+    "skillbuff": "",
+    "attackbuff": "29",
+    "ohtervalue": ""
+  },
+  {
+    "id": "6",
+    "name": "雪球",
+    "iconstr": "jineng_4_2",
+    "bigiconstr": "jineng_4",
+    "skilldes": "每10秒释放一颗<color=#b92e3b>越滚越大</color>的雪球",
+    "skilltype": "2",
+    "cdtime": "10",
+    "continuetime": "5",
+    "skillbuff": "",
+    "attackbuff": "29",
+    "ohtervalue": "58"
+  },
+  {
+    "id": "7",
+    "name": "来都来了",
+    "iconstr": "jineng_1_2",
+    "bigiconstr": "jineng_1",
+    "skilldes": "释放一个<color=#b92e3b>热吻</color>，对全屏单位造成伤害，并附带<color=#b92e3b>重伤</color>效果",
+    "skilltype": "1",
+    "cdtime": "150",
+    "continuetime": "0",
+    "skillbuff": "",
+    "attackbuff": "30",
+    "ohtervalue": ""
+  },
+  {
+    "id": "8",
+    "name": "超级暴击",
+    "iconstr": "jineng_2_2",
+    "bigiconstr": "jineng_2",
+    "skilldes": "基础暴击伤害<color=#b92e3b>+50%</color>",
+    "skilltype": "2",
+    "cdtime": "0",
+    "continuetime": "0",
+    "skillbuff": "120",
+    "attackbuff": "",
+    "ohtervalue": ""
+  }
+];
