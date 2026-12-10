@@ -334,8 +334,60 @@ function update(scene, dt) {
   if (scene.toastT > 0) scene.toastT -= dt;
 }
 
-function onTouch(scene, x, y) {
+function maxScrollOf(scene) {
+  return Math.max(0, (scene.listContentH || 0) - (scene.listH || 0));
+}
+
+function clampScroll(scene) {
+  scene.scroll = Math.max(0, Math.min(maxScrollOf(scene), scene.scroll || 0));
+}
+
+function onWheel(scene, dy) {
   layout(scene);
+  scene.scroll = (scene.scroll || 0) + dy;
+  clampScroll(scene);
+  return true;
+}
+
+function onTouch(scene, x, y, phase) {
+  phase = phase || 'end';
+  if (phase === 'cancel') {
+    scene.drag = null;
+    return true;
+  }
+  layout(scene);
+  if (phase === 'start') {
+    const inList = y >= scene.listTop && y <= scene.listTop + scene.listH;
+    scene.drag = {
+      x,
+      y,
+      scroll: scene.scroll || 0,
+      moved: false,
+      active: inList,
+    };
+    return true;
+  }
+  if (phase === 'move') {
+    if (!scene.drag || !scene.drag.active) return false;
+    const dy = y - scene.drag.y;
+    if (Math.abs(dy) > 8 || Math.abs(x - scene.drag.x) > 8) scene.drag.moved = true;
+    if (scene.drag.moved) {
+      scene.scroll = scene.drag.scroll - dy;
+      clampScroll(scene);
+    }
+    return true;
+  }
+  if (scene.drag && scene.drag.active) {
+    const dy = y - scene.drag.y;
+    if (scene.drag.moved || Math.abs(dy) > 8) {
+      scene.scroll = scene.drag.scroll - dy;
+      clampScroll(scene);
+      scene.drag.moved = false;
+      scene.drag = null;
+      return true;
+    }
+  }
+  scene.drag = null;
   for (const slot of scene.slotBtns || []) {
     if (slot.wid && UI.hitTest(slot, x, y)) {
       Audio.playClick();
@@ -375,4 +427,4 @@ function onTouch(scene, x, y) {
   return false;
 }
 
-module.exports = { create, render, update, onTouch, listWeaponIds, layout };
+module.exports = { create, render, update, onTouch, onWheel, listWeaponIds, layout };

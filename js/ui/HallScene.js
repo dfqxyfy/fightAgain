@@ -489,8 +489,23 @@ function update(hall, dt) {
   if (hall.mod && hall.sub && hall.mod.update) hall.mod.update(hall.sub, dt);
 }
 
-function onTouch(hall, x, y) {
+function onWheel(hall, dy) {
+  if (hall.popup || hall.showMore) return false;
+  if (hall.mod && hall.sub && hall.mod.onWheel) return hall.mod.onWheel(hall.sub, dy);
+  return false;
+}
+
+function onTouch(hall, x, y, phase) {
+  phase = phase || 'end';
+  if (phase === 'start' || phase === 'move') {
+    if (hall.popup || hall.showMore) return false;
+    if ((hall.tab === 0 || hall.tab === 3) && hall.mod && hall.sub && hall.mod.onTouch) {
+      return hall.mod.onTouch(hall.sub, x, y, phase);
+    }
+    return false;
+  }
   if (hall.popup) {
+    if (hall.mod && hall.sub && hall.mod.onTouch) hall.mod.onTouch(hall.sub, x, y, 'cancel');
     return Popup.onTouch(hall.popup, x, y);
   }
 
@@ -512,7 +527,12 @@ function onTouch(hall, x, y) {
   }
 
   const tabY = hall.h - tabH(hall.w);
+  const dragged = hall.sub && hall.sub.drag && hall.sub.drag.moved;
   if (y >= tabY) {
+    if (dragged) {
+      if (hall.mod && hall.sub && hall.mod.onTouch) hall.mod.onTouch(hall.sub, x, y, 'end');
+      return true;
+    }
     const idx = Math.floor(x / (hall.w / TABS.length));
     if (idx >= 0 && idx < TABS.length && idx !== hall.tab) {
       Audio.playClick();
@@ -558,9 +578,9 @@ function onTouch(hall, x, y) {
   }
 
   if (hall.mod && hall.sub && hall.mod.onTouch) {
-    return hall.mod.onTouch(hall.sub, x, y);
+    return hall.mod.onTouch(hall.sub, x, y, 'end');
   }
   return false;
 }
 
-module.exports = { create, render, update, onTouch, switchTab, TABS };
+module.exports = { create, render, update, onTouch, onWheel, switchTab, TABS };

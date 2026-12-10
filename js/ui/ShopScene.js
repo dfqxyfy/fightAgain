@@ -277,15 +277,68 @@ function update(scene, dt) {
   if (scene.toastT > 0) scene.toastT -= dt;
 }
 
+function maxScrollOf(scene) {
+  return Math.max(0, (scene.listH || 0) - scene.contentH + 8);
+}
+
+function clampScroll(scene) {
+  scene.scroll = Math.max(0, Math.min(maxScrollOf(scene), scene.scroll || 0));
+}
+
 function scrollByTap(scene, y) {
-  const maxScroll = Math.max(0, (scene.listH || 0) - scene.contentH + 8);
+  const maxScroll = maxScrollOf(scene);
   if (maxScroll <= 0) return;
   const mid = scene.contentY + scene.contentH / 2;
   if (y < mid) scene.scroll = Math.max(0, scene.scroll - 120);
   else scene.scroll = Math.min(maxScroll, scene.scroll + 120);
 }
 
-function onTouch(scene, x, y) {
+function onWheel(scene, dy) {
+  layout(scene);
+  scene.scroll = (scene.scroll || 0) + dy;
+  clampScroll(scene);
+  return true;
+}
+
+function onTouch(scene, x, y, phase) {
+  phase = phase || 'end';
+  if (phase === 'cancel') {
+    scene.drag = null;
+    return true;
+  }
+  if (phase === 'start') {
+    scene.drag = {
+      x,
+      y,
+      scroll: scene.scroll || 0,
+      moved: false,
+      active: y >= scene.contentY && y <= scene.contentY + scene.contentH,
+    };
+    return true;
+  }
+  if (phase === 'move') {
+    if (!scene.drag || !scene.drag.active) return false;
+    const dy = y - scene.drag.y;
+    if (Math.abs(dy) > 8 || Math.abs(x - scene.drag.x) > 8) scene.drag.moved = true;
+    if (scene.drag.moved) {
+      layout(scene);
+      scene.scroll = scene.drag.scroll - dy;
+      clampScroll(scene);
+    }
+    return true;
+  }
+  if (scene.drag && scene.drag.active) {
+    const dy = y - scene.drag.y;
+    if (scene.drag.moved || Math.abs(dy) > 8) {
+      layout(scene);
+      scene.scroll = scene.drag.scroll - dy;
+      clampScroll(scene);
+      scene.drag.moved = false;
+      scene.drag = null;
+      return true;
+    }
+  }
+  scene.drag = null;
   layout(scene);
   if (scene.refreshBtn && UI.hitTest(scene.refreshBtn, x, y)) {
     Audio.playClick();
@@ -346,4 +399,4 @@ function onTouch(scene, x, y) {
   return false;
 }
 
-module.exports = { create, render, update, onTouch, layout };
+module.exports = { create, render, update, onTouch, onWheel, layout };

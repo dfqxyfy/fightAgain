@@ -305,16 +305,51 @@ function touchY(e) {
   return py;
 }
 
+function dispatchTouch(e, phase) {
+  const x = touchX(e);
+  const y = touchY(e);
+  if (mode === 'hall' && hall) HallScene.onTouch(hall, x, y, phase);
+  else if (phase === 'end' && mode === 'battle' && battle) BattleScene.onTouch(battle, x, y);
+  else if (phase === 'end' && mode === 'result' && result) ResultScene.onTouch(result, x, y);
+}
+
 function bindInput() {
-  const handler = (e) => {
-    const x = touchX(e);
-    const y = touchY(e);
-    if (mode === 'hall' && hall) HallScene.onTouch(hall, x, y, 'end');
-    else if (mode === 'battle' && battle) BattleScene.onTouch(battle, x, y);
-    else if (mode === 'result' && result) ResultScene.onTouch(result, x, y);
-  };
-  if (wxApi.onTouchEnd) wxApi.onTouchEnd(handler);
-  else if (canvas) canvas.addEventListener('touchend', handler);
+  const start = (e) => dispatchTouch(e, 'start');
+  const move = (e) => dispatchTouch(e, 'move');
+  const end = (e) => dispatchTouch(e, 'end');
+  if (wxApi.onTouchStart) wxApi.onTouchStart(start);
+  if (wxApi.onTouchMove) wxApi.onTouchMove(move);
+  if (wxApi.onTouchEnd) wxApi.onTouchEnd(end);
+  if (!wxApi.onTouchEnd && canvas && canvas.addEventListener) {
+    canvas.addEventListener('touchstart', start);
+    canvas.addEventListener('touchmove', move);
+    canvas.addEventListener('touchend', end);
+  }
+  if (canvas && canvas.addEventListener) {
+    let mouseDown = false;
+    if (!wxApi.onTouchStart) {
+      canvas.addEventListener('mousedown', (e) => {
+        mouseDown = true;
+        dispatchTouch(e, 'start');
+      });
+      canvas.addEventListener('mousemove', (e) => {
+        if (mouseDown) dispatchTouch(e, 'move');
+      });
+      canvas.addEventListener('mouseup', (e) => {
+        if (!mouseDown) return;
+        mouseDown = false;
+        dispatchTouch(e, 'end');
+      });
+    }
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.preventDefault) e.preventDefault();
+        if (mode === 'hall' && hall && HallScene.onWheel) HallScene.onWheel(hall, e.deltaY || 0);
+      },
+      { passive: false }
+    );
+  }
 }
 
 function boot() {
