@@ -1,0 +1,7 @@
+{
+    "header":["id","playerHp","playerHp2","Gididamage","Coin","InitialMonster","DefaultMonster"],
+    "rows":{
+        "1":["1","100","300","1,1,1,1,1,1,1,1,1,1","10","7,3,0,0,0,0,0,0,0,0","5"]
+    },
+    "cname":"zhibohecheng2"
+}

@@ -1,0 +1,569 @@
+[
+  1,
+  ["1b28c4b79@6c48a"],
+  ["_textureSource"],
+  ["cc.SpriteFrame"],
+  0,
+  [
+    [
+      [
+        {
+          "name": "gold_blue_0003_4",
+          "rect": {
+            "x": 3,
+            "y": 36,
+            "width": 28,
+            "height": 61
+          },
+          "offset": {
+            "x": 0.5,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0006_7",
+          "rect": {
+            "x": 3,
+            "y": 296,
+            "width": 60,
+            "height": 52
+          },
+          "offset": {
+            "x": 0.5,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": false,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0005_6",
+          "rect": {
+            "x": 69,
+            "y": 193,
+            "width": 56,
+            "height": 56
+          },
+          "offset": {
+            "x": 0.5,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": false,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0009_10",
+          "rect": {
+            "x": 3,
+            "y": 244,
+            "width": 46,
+            "height": 60
+          },
+          "offset": {
+            "x": 0.5,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0014_15",
+          "rect": {
+            "x": 69,
+            "y": 320,
+            "width": 60,
+            "height": 53
+          },
+          "offset": {
+            "x": 0.5,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0011_12",
+          "rect": {
+            "x": 3,
+            "y": 3,
+            "width": 27,
+            "height": 61
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0008_9",
+          "rect": {
+            "x": 70,
+            "y": 65,
+            "width": 58,
+            "height": 55
+          },
+          "offset": {
+            "x": 0.5,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0004_5",
+          "rect": {
+            "x": 3,
+            "y": 144,
+            "width": 44,
+            "height": 60
+          },
+          "offset": {
+            "x": 0.5,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0012_13",
+          "rect": {
+            "x": 3,
+            "y": 194,
+            "width": 44,
+            "height": 60
+          },
+          "offset": {
+            "x": 0.5,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0015_16",
+          "rect": {
+            "x": 3,
+            "y": 354,
+            "width": 61,
+            "height": 51
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0013_14",
+          "rect": {
+            "x": 70,
+            "y": 3,
+            "width": 55,
+            "height": 56
+          },
+          "offset": {
+            "x": 0,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": false,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0000_1",
+          "rect": {
+            "x": 70,
+            "y": 129,
+            "width": 58,
+            "height": 55
+          },
+          "offset": {
+            "x": 0.5,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0002_3",
+          "rect": {
+            "x": 3,
+            "y": 70,
+            "width": 31,
+            "height": 61
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0001_2",
+          "rect": {
+            "x": 69,
+            "y": 255,
+            "width": 47,
+            "height": 59
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": false,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0010_11",
+          "rect": {
+            "x": 3,
+            "y": 107,
+            "width": 31,
+            "height": 61
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": true,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ],
+    [
+      [
+        {
+          "name": "gold_blue_0007_8",
+          "rect": {
+            "x": 60,
+            "y": 386,
+            "width": 61,
+            "height": 52
+          },
+          "offset": {
+            "x": 0,
+            "y": -0.5
+          },
+          "originalSize": {
+            "width": 61,
+            "height": 61
+          },
+          "rotated": false,
+          "capInsets": [0, 0, 0, 0],
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [0],
+      [0]
+    ]
+  ]
+]

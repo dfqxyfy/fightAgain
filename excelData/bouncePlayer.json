@@ -1,0 +1,7 @@
+{
+    "header":["id","skillname","atk","atk_speed","skillcriticalharm","skillcriticalchance","max_ball_speed"],
+    "rows":{
+        "1":["1","基础攻击","1","1","2","5","10000"]
+    },
+    "cname":"bouncePlayer"
+}

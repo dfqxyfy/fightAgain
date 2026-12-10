@@ -1,0 +1,8 @@
+{
+    "header":["id","name","effect","Img","ImgMask","maxHight"],
+    "rows":{
+        "1":["1","袁华","人数+","ds_2","zz_2","450"],
+        "2":["2","林正英","人数+","ds_3","zz_3","408"]
+    },
+    "cname":"fuwanshouqiaoct"
+}

@@ -1,0 +1,28 @@
+[
+  1,
+  0,
+  0,
+  [["cc.JsonAsset", ["_name", "json"], 1]],
+  [[0, 0, 1, 3]],
+  [
+    [
+      0,
+      "GameConfig",
+      {
+        "AppID": "wx622c8290d74dd036",
+        "GameId": 7,
+        "QfOldID": 0,
+        "ServerUrl": "http://127.0.0.1/",
+        "RemoteUrl": "https://res.hanyougame.com/YpGame3.8.5_Min_Game/auto_upload_ksndg_wx/",
+        "Version": "2.1.1",
+        "Publish": true,
+        "GameName": "看谁能打过"
+      }
+    ]
+  ],
+  0,
+  0,
+  [],
+  [],
+  []
+]

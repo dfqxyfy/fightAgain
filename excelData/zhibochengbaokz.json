@@ -1,0 +1,7 @@
+{
+    "header":["id","Role","Atk","speed","speedmax","Rolemax","MobileSpeed","MonsterAtk","Monsterspeed","BoosAtk","Boosspeed","guai_jl","boss_jl","MonsterSpeed2","boss_jl2","guai_sd"],
+    "rows":{
+        "1":["1","1","10","0.4","0.02","25","2","1","0.5","10","0.6","28","65","2.5","200","300"]
+    },
+    "cname":"zhibochengbaokz"
+}

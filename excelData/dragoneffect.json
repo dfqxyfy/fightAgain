@@ -1,0 +1,14 @@
+{
+    "header":["id","effectres","effectaniname"],
+    "rows":{
+        "1":["1","effect_huo","animation"],
+        "2":["2","effect_bomb","animation"],
+        "3":["3","effect_armor","animation"],
+        "4":["4","effect_fushi","animation"],
+        "5":["5","effect_zhongshang","animation"],
+        "6":["6","effect_dubomb","animation"],
+        "7":["7","effect_hit","animation"],
+        "8":["8","effect_liuhp","animation"]
+    },
+    "cname":"dragoneffect"
+}

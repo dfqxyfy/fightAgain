@@ -1,0 +1,11 @@
+{
+  "bundle": "game",
+  "jobs": 661,
+  "ok": 445,
+  "skip": 215,
+  "fail": 1,
+  "fails": [
+    "ani/head/bd_145"
+  ],
+  "fail_count": 1
+}

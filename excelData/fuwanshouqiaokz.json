@@ -1,0 +1,7 @@
+{
+    "header":["id","Role","Atk","speed","speedmax","Rolemax","Fahai_atk","Magnification"],
+    "rows":{
+        "1":["1","1","1","0.1","0.02","20","1000000","1,2,5,10,15,20,30,50,80,100"]
+    },
+    "cname":"fuwanshouqiaokz"
+}

@@ -1,0 +1,11 @@
+{
+  "bundle": "gameEffect",
+  "jobs": 103,
+  "ok": 81,
+  "skip": 21,
+  "fail": 1,
+  "fails": [
+    "bulletspine/骨头/wuqi_2"
+  ],
+  "fail_count": 1
+}

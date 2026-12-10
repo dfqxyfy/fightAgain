@@ -1,0 +1,7 @@
+{
+    "header":["id","citiaoaddgl","citiaomax","zhiliaoaddgl","zhiliaomax","firstctgl","xuanzhonggl","xuanzhongmax","firstgl","maxLevel","bulletCount","playercd","dragononeMoveTime","startmove","playerHp","skillscale","dragonspeed","shuaxincount","shuaxinmax","shuaxinmin","dragonatk"],
+    "rows":{
+        "1":["1","1","15","1","14","0","2","50","100","8192","3","0.07","1.2","4","100","1","100","1","128","32","20"]
+    },
+    "cname":"zhibodaqiang2"
+}

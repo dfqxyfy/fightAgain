@@ -1,0 +1,83 @@
+
+dianji.png
+size: 360,272
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/dj_00003
+  rotate: false
+  xy: 131, 92
+  size: 52, 49
+  orig: 120, 120
+  offset: 34, 35
+  index: -1
+images/dj_00004
+  rotate: false
+  xy: 259, 28
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+images/dj_00005
+  rotate: true
+  xy: 191, 9
+  size: 70, 66
+  orig: 120, 120
+  offset: 25, 27
+  index: -1
+images/k_00002
+  rotate: false
+  xy: 191, 105
+  size: 42, 36
+  orig: 154, 154
+  offset: 55, 62
+  index: -1
+images/k_00004
+  rotate: true
+  xy: 131, 5
+  size: 74, 58
+  orig: 154, 154
+  offset: 42, 52
+  index: -1
+images/k_00006
+  rotate: false
+  xy: 236, 81
+  size: 117, 96
+  orig: 154, 154
+  offset: 27, 37
+  index: -1
+images/k_00008
+  rotate: true
+  xy: 126, 143
+  size: 126, 108
+  orig: 154, 154
+  offset: 22, 30
+  index: -1
+images/k_00010
+  rotate: true
+  xy: 2, 131
+  size: 138, 122
+  orig: 154, 154
+  offset: 16, 22
+  index: -1
+images/k_00012
+  rotate: false
+  xy: 2, 2
+  size: 127, 127
+  orig: 154, 154
+  offset: 27, 19
+  index: -1
+images/k_00014
+  rotate: false
+  xy: 236, 179
+  size: 119, 90
+  orig: 154, 154
+  offset: 35, 35
+  index: -1
+images/k_00016
+  rotate: false
+  xy: 357, 268
+  size: 1, 1
+  orig: 1, 1
+  offset: 0, 0
+  index: -1

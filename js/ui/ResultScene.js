@@ -4,7 +4,20 @@ const Config = require('../core/Config.js');
 const Audio = require('../core/Audio.js');
 
 function create(w, h, result, host) {
+  ['bg', 'res_gameWin_胜利图', 'res_gameWin_胜利字', 'res_gameWin_banner_red', 'res_gameWin_banner_hui', 'res_gameWin_wenzi_1', 'res_gameWin_wenzi_2', 'res_gameWin_guang_1', 'res_gameWin_chatu_1', 'button_green', 'diban_0', 'diban_1'].forEach(
+    (k) => Assets.getImage(k)
+  );
   return { w, h, result, host };
+}
+
+function drawIf(ctx, key, x, y, w, h) {
+  if (!Assets.hasKey(key)) return false;
+  if (!Assets.isLoaded(key)) {
+    Assets.getImage(key);
+    return false;
+  }
+  Assets.drawImage(ctx, key, x, y, w, h);
+  return true;
 }
 
 function render(ctx, scene) {
@@ -12,37 +25,42 @@ function render(ctx, scene) {
   if (Assets.isLoaded('bg')) {
     Assets.drawImage(ctx, 'bg', 0, 0, scene.w, scene.h);
   } else {
-    ctx.fillStyle = UI.COLORS.bg;
+    ctx.fillStyle = '#1b2433';
     ctx.fillRect(0, 0, scene.w, scene.h);
+    Assets.getImage('bg');
   }
 
   const win = r.win;
-  const panelH = win && r.awards && r.awards.length ? 280 + r.awards.length * 8 : 220;
-  const panelY = scene.h * 0.18;
-  UI.fillPanel(ctx, 16, panelY, scene.w - 32, Math.min(panelH, scene.h * 0.62), win ? 'diban_0' : 'diban_1');
+  const panelY = scene.h * 0.16;
+  if (win) {
+    drawIf(ctx, 'res_gameWin_guang_1', scene.w * 0.12, panelY - 10, scene.w * 0.76, scene.w * 0.5);
+    drawIf(ctx, 'res_gameWin_胜利图', scene.w * 0.16, panelY, scene.w * 0.68, scene.w * 0.42);
+    drawIf(ctx, 'res_gameWin_banner_red', scene.w * 0.18, panelY + scene.w * 0.28, scene.w * 0.64, 54);
+    if (!drawIf(ctx, 'res_gameWin_胜利字', scene.w * 0.28, panelY + scene.w * 0.3, scene.w * 0.44, 48)) {
+      UI.drawOutlinedText(ctx, '战斗胜利', scene.w / 2, panelY + scene.w * 0.34, 24, '#ffe566', 'center');
+    }
+  } else {
+    drawIf(ctx, 'res_gameWin_banner_hui', scene.w * 0.18, panelY + 24, scene.w * 0.64, 54);
+    if (!drawIf(ctx, 'res_gameWin_wenzi_2', scene.w * 0.22, panelY + 28, scene.w * 0.56, 52)) {
+      UI.drawOutlinedText(ctx, '战斗失败', scene.w / 2, panelY + 52, 24, '#e74c3c', 'center');
+    }
+  }
 
-  UI.drawOutlinedText(
-    ctx,
-    win ? '战斗胜利' : '战斗失败',
-    scene.w / 2,
-    panelY + 42,
-    24,
-    win ? '#2ecc71' : '#e74c3c',
-    'center'
-  );
+  const infoY = win ? panelY + scene.w * 0.46 : panelY + 110;
+  UI.fillPanel(ctx, 16, infoY, scene.w - 32, win && r.awards && r.awards.length ? 150 + r.awards.length * 10 : 90, win ? 'diban_0' : 'diban_1');
   UI.drawOutlinedText(
     ctx,
     `第${r.chapter}章  ${['普通', '困难', '地狱'][r.diff] || ''}`,
     scene.w / 2,
-    panelY + 72,
+    infoY + 24,
     14,
-    UI.COLORS.muted,
+    '#fff',
     'center'
   );
 
   if (win && r.awards) {
-    UI.drawOutlinedText(ctx, '获得奖励', scene.w / 2, panelY + 98, 16, UI.COLORS.gold, 'center');
-    let y = panelY + 128;
+    UI.drawOutlinedText(ctx, '获得奖励', scene.w / 2, infoY + 48, 16, '#ffe566', 'center');
+    let y = infoY + 78;
     r.awards.forEach((a) => {
       const iconKey = Assets.getPropIcon(a.propId);
       UI.drawItemSlot(ctx, scene.w / 2 - 90, y - 18, 40, iconKey, a.count, 1);
@@ -51,7 +69,7 @@ function render(ctx, scene) {
     });
   }
 
-  scene.okBtn = { x: scene.w / 2 - 72, y: scene.h * 0.74, w: 144, h: 46 };
+  scene.okBtn = { x: scene.w / 2 - 72, y: scene.h * 0.78, w: 144, h: 46 };
   UI.drawButton(ctx, scene.okBtn, '返回大厅', { size: 16 });
 }
 

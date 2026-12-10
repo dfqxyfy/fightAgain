@@ -1,0 +1,8 @@
+{
+    "header":["id","startgailv","addgailv","maxgailv","chongzhigailv","maxLevel","bulletCount","playercd","dragononeMoveTime","startmove","playerHp","skillscale","dragonspeed","skillstartlevel","skillmaxlevel","shuaxincount","shuaxinmax","shuaxinmin"],
+    "rows":{
+        "1":["1","0,100,0,0","4,0,2,2","28,100,24,24","-1,-1,2,2","2048","3","0.07","1.2","4","10","1","100","7","10","3","128","32"],
+        "2":["2","0,100,0,0","4,0,2,2","28,100,24,24","-1,-1,2,2","2048","3","0.06","1.2","4","10","1","100","7","10","3","128","32"]
+    },
+    "cname":"zhibobagua"
+}

@@ -1,0 +1,279 @@
+
+kaichang.png
+size: 1952,1056
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bg_2
+  rotate: false
+  xy: 2, 369
+  size: 1000, 685
+  orig: 1000, 685
+  offset: 0, 0
+  index: -1
+cao_1
+  rotate: false
+  xy: 1551, 760
+  size: 310, 149
+  orig: 310, 149
+  offset: 0, 0
+  index: -1
+cao_2
+  rotate: true
+  xy: 1365, 48
+  size: 305, 186
+  orig: 306, 186
+  offset: 1, 0
+  index: -1
+cao_3
+  rotate: true
+  xy: 1553, 134
+  size: 219, 77
+  orig: 219, 77
+  offset: 0, 0
+  index: -1
+cao_4
+  rotate: false
+  xy: 1577, 668
+  size: 226, 90
+  orig: 226, 90
+  offset: 0, 0
+  index: -1
+cao_5
+  rotate: false
+  xy: 1004, 641
+  size: 438, 188
+  orig: 438, 188
+  offset: 0, 0
+  index: -1
+cao_6
+  rotate: false
+  xy: 1551, 911
+  size: 393, 143
+  orig: 393, 143
+  offset: 0, 0
+  index: -1
+jindu/6
+  rotate: false
+  xy: 1882, 681
+  size: 57, 68
+  orig: 57, 68
+  offset: 0, 0
+  index: -1
+jindu/saihong_1
+  rotate: true
+  xy: 1513, 4
+  size: 42, 20
+  orig: 42, 20
+  offset: 0, 0
+  index: -1
+jindu/saihong_2
+  rotate: false
+  xy: 1897, 65
+  size: 42, 20
+  orig: 42, 21
+  offset: 0, 0
+  index: -1
+jindu/shenti_1
+  rotate: true
+  xy: 1325, 355
+  size: 284, 257
+  orig: 285, 257
+  offset: 0, 0
+  index: -1
+jindu/shenti_2
+  rotate: false
+  xy: 1584, 505
+  size: 176, 161
+  orig: 176, 162
+  offset: 0, 1
+  index: -1
+jindu/shenti_3
+  rotate: true
+  xy: 1762, 514
+  size: 152, 140
+  orig: 152, 140
+  offset: 0, 0
+  index: -1
+jindu/shenti_4
+  rotate: true
+  xy: 1813, 256
+  size: 128, 116
+  orig: 128, 116
+  offset: 0, 0
+  index: -1
+jindu/tou_1
+  rotate: false
+  xy: 1004, 348
+  size: 319, 291
+  orig: 319, 291
+  offset: 0, 0
+  index: -1
+jindu/tou_2
+  rotate: false
+  xy: 1553, 44
+  size: 84, 88
+  orig: 84, 88
+  offset: 0, 0
+  index: -1
+jindu/tou_3
+  rotate: false
+  xy: 1805, 668
+  size: 75, 81
+  orig: 75, 81
+  offset: 0, 0
+  index: -1
+jindu/tou_4
+  rotate: true
+  xy: 1735, 122
+  size: 73, 76
+  orig: 73, 76
+  offset: 0, 0
+  index: -1
+jindu/tou_5
+  rotate: false
+  xy: 1838, 67
+  size: 57, 68
+  orig: 57, 68
+  offset: 0, 0
+  index: -1
+jindu/yanjing_1
+  rotate: false
+  xy: 1170, 2
+  size: 29, 14
+  orig: 29, 14
+  offset: 0, 0
+  index: -1
+jindu/yanjing_2
+  rotate: false
+  xy: 1584, 355
+  size: 32, 18
+  orig: 32, 18
+  offset: 0, 0
+  index: -1
+jindu/yanjing_3
+  rotate: false
+  xy: 1639, 71
+  size: 94, 102
+  orig: 94, 102
+  offset: 0, 0
+  index: -1
+jindu/yanjing_4
+  rotate: false
+  xy: 1735, 65
+  size: 101, 55
+  orig: 101, 55
+  offset: 0, 0
+  index: -1
+jindu/yanjing_5
+  rotate: true
+  xy: 1897, 87
+  size: 48, 37
+  orig: 48, 37
+  offset: 0, 0
+  index: -1
+jindu/yanjing_6
+  rotate: false
+  xy: 1863, 751
+  size: 87, 158
+  orig: 87, 158
+  offset: 0, 0
+  index: -1
+jindu/yanjing_7
+  rotate: false
+  xy: 1813, 137
+  size: 127, 117
+  orig: 127, 117
+  offset: 0, 0
+  index: -1
+shan_1
+  rotate: true
+  xy: 1170, 18
+  size: 328, 193
+  orig: 328, 193
+  offset: 0, 0
+  index: -1
+shan_2
+  rotate: true
+  xy: 1004, 2
+  size: 344, 164
+  orig: 344, 164
+  offset: 0, 0
+  index: -1
+xuanwo_0
+  rotate: false
+  xy: 1004, 831
+  size: 545, 223
+  orig: 545, 223
+  offset: 0, 0
+  index: -1
+ying_0
+  rotate: true
+  xy: 1632, 175
+  size: 198, 94
+  orig: 200, 95
+  offset: 0, 0
+  index: -1
+yun_1
+  rotate: false
+  xy: 2, 10
+  size: 1000, 357
+  orig: 1000, 357
+  offset: 0, 0
+  index: -1
+yun_2
+  rotate: false
+  xy: 1444, 641
+  size: 131, 117
+  orig: 131, 117
+  offset: 0, 0
+  index: -1
+yun_3
+  rotate: false
+  xy: 1444, 761
+  size: 94, 68
+  orig: 94, 68
+  offset: 0, 0
+  index: -1
+yun_4
+  rotate: false
+  xy: 1768, 386
+  size: 120, 126
+  orig: 120, 126
+  offset: 0, 0
+  index: -1
+主角/sword 拷贝1
+  rotate: false
+  xy: 1584, 375
+  size: 182, 128
+  orig: 182, 128
+  offset: 0, 0
+  index: -1
+主角/手术刀
+  rotate: false
+  xy: 1728, 197
+  size: 83, 176
+  orig: 83, 176
+  offset: 0, 0
+  index: -1
+主角/组 1
+  rotate: false
+  xy: 1365, 11
+  size: 146, 35
+  orig: 146, 35
+  offset: 0, 0
+  index: -1
+主角/组 80
+  rotate: true
+  xy: 1890, 420
+  size: 92, 10
+  orig: 92, 10
+  offset: 0, 0
+  index: -1
+主角/组 dddd
+  rotate: false
+  xy: 1639, 41
+  size: 52, 28
+  orig: 52, 28
+  offset: 0, 0
+  index: -1

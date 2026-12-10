@@ -1,0 +1,11 @@
+CDN download fails (from scripts/download_remote.py, 2026-11-25)
+Success rate: 2748/2748 jobs with only 3 fails (~99.9%)
+
+home: res/iapGame/jiJinView/zi_5
+game: ani/head/bd_145
+gameEffect: bulletspine/骨头/wuqi_2
+
+All other wanted files for home/common/game/gameEffect/audio are present under assets/remote/*/named/.
+Local packs: assets/local/resources, assets/local/animation (real copies, no symlink).
+excelData: 173 tables.
+assetMap: rebuilt (~10510 keys).

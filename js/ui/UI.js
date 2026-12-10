@@ -1,17 +1,20 @@
 const Assets = require('../core/Assets.js');
 
 const COLORS = {
-  bg: '#87ceeb',
-  panel: '#d4eef8',
-  accent: '#2e86ab',
+  bg: '#e8f4fc',
+  panel: '#f0f8fd',
+  accent: '#5a9ec4',
   gold: '#ffd54a',
   diamond: '#6ec6ff',
   stamina: '#7bed9f',
   btn: '#27ae60',
   btn2: '#3498db',
-  text: '#2c3e50',
-  muted: '#5d6d7e',
-  outline: '#1a252f',
+  text: '#102033',
+  muted: '#334155',
+  outline: '#000000',
+  /** 浅色底上的高对比正文 */
+  onLight: '#0b1a2a',
+  onLightStroke: '#ffffff',
 };
 
 const QUALITY_BORDER = {
@@ -74,12 +77,20 @@ function drawOutlinedText(ctx, text, x, y, size, fill, align, stroke) {
   ctx.font = fontSize(sz);
   ctx.textAlign = align || 'left';
   ctx.textBaseline = 'middle';
-  ctx.strokeStyle = stroke || COLORS.outline;
-  ctx.lineWidth = Math.max(2, Math.floor(sz / 7));
+  const strokeCol = stroke || COLORS.outline;
+  // 加粗描边，提高浅底上的可读性
+  ctx.strokeStyle = strokeCol;
+  ctx.lineWidth = Math.max(3, Math.floor(sz / 4.5));
   ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
   ctx.strokeText(s, x, y);
   ctx.fillStyle = fill || '#ffffff';
   ctx.fillText(s, x, y);
+}
+
+/** 浅色背景用：深字 + 白边 */
+function drawLightBgText(ctx, text, x, y, size, align) {
+  drawOutlinedText(ctx, text, x, y, size, COLORS.onLight, align || 'left', COLORS.onLightStroke);
 }
 
 function measureBtn(text, size) {
@@ -112,65 +123,135 @@ function hitTest(rect, x, y) {
 }
 
 /**
- * 对齐原作大厅顶栏：左头像+战斗力，右体力/金币/钻石/点券
- * props: { gold, diamond, stamina, ticket, zhanLi }
+ * 对齐原作大厅顶栏（设计宽 750）：
+ * 左 d_touxiang 头像 + d_denjidi 战力条；右 d_5 货币底板 × 体力/金/钻/点券
  */
 function drawTopBar(ctx, w, props, cap) {
-  const barH = 54;
-  // 半透明顶条，不挡地图
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  const s = w / 750;
+  const barH = Math.round(96 * s);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.fillRect(0, 0, w, barH);
 
-  // 头像
-  const av = 42;
-  if (Assets.hasKey('icon_d_touxiang')) {
-    Assets.drawImage(ctx, 'icon_d_touxiang', 8, 6, av, av);
-  } else {
-    fillPanel(ctx, 8, 6, av, av, 'di_2');
+  // 头像框
+  const av = Math.round(78 * s);
+  const avX = Math.round(10 * s);
+  const avY = Math.round(8 * s);
+  if (Assets.hasKey('d_4')) {
+    Assets.drawImage(ctx, 'd_4', avX - 2, avY - 2, av + 4, av + 4);
   }
-  // 战斗力
-  const zlY = 48;
-  if (Assets.hasKey('icon_d_denji')) {
-    Assets.drawImage(ctx, 'icon_d_denji', 6, zlY - 10, 18, 18);
-  }
-  drawOutlinedText(ctx, `战斗力: ${props.zhanLi != null ? props.zhanLi : 0}`, 26, zlY, 11, '#ffe566');
+  const face = Assets.hasKey('d_touxiang') ? 'd_touxiang' : 'role_1';
+  Assets.drawImage(ctx, face, avX, avY, av, av);
 
-  // 货币：体力 / 金 / 钻 / 点券
+  // 战力条（头像下方偏右）
+  const zlW = Math.round(160 * s);
+  const zlH = Math.round(28 * s);
+  const zlX = avX + Math.round(4 * s);
+  const zlY = avY + av - Math.round(6 * s);
+  if (Assets.hasKey('d_denjidi')) {
+    Assets.drawImage(ctx, 'd_denjidi', zlX, zlY, zlW, zlH);
+  }
+  if (Assets.hasKey('d_denji')) {
+    Assets.drawImage(ctx, 'd_denji', zlX + Math.round(4 * s), zlY + Math.round(2 * s), Math.round(22 * s), Math.round(22 * s));
+  }
+  drawOutlinedText(
+    ctx,
+    String(props.zhanLi != null ? props.zhanLi : 0),
+    zlX + Math.round(30 * s),
+    zlY + zlH / 2,
+    Math.max(11, Math.round(18 * s)),
+    '#fff566',
+    'left',
+    '#000'
+  );
+
+  // 货币槽：设计上约 4 格靠右
   const items = [
-    { key: Assets.hasKey('tili_1') ? 'tili_1' : Assets.getPropIcon(1003), val: `${props.stamina}/${cap}`, color: COLORS.stamina },
-    { key: Assets.getPropIcon(1001), val: props.gold, color: COLORS.gold },
-    { key: Assets.getPropIcon(1002), val: props.diamond, color: COLORS.diamond },
-    { key: Assets.getPropIcon(1004), val: props.ticket != null ? props.ticket : 0, color: '#ffe082' },
+    { key: Assets.hasKey('tili_1') ? 'tili_1' : Assets.getPropIcon(1003), val: `${props.stamina}/${cap}`, color: '#e8ffe8' },
+    { key: Assets.getPropIcon(1001), val: props.gold, color: '#ffe566' },
+    { key: Assets.hasKey('icon_dyZuanShi') ? 'icon_dyZuanShi' : Assets.getPropIcon(1002), val: props.diamond, color: '#e0f4ff' },
+    { key: Assets.getPropIcon(1004), val: props.ticket != null ? props.ticket : 0, color: '#fff0b0' },
   ];
-  const slotW = Math.min(78, (w - 70) / 4);
+  const slotW = Math.round(118 * s);
+  const slotH = Math.round(44 * s);
+  const slotY = Math.round(12 * s);
   items.forEach((it, i) => {
-    const bx = w - 8 - (4 - i) * slotW;
-    Assets.drawImage(ctx, it.key, bx, 8, 22, 22);
-    drawOutlinedText(ctx, String(it.val), bx + 24, 19, 11, it.color);
-    // + 号
-    drawOutlinedText(ctx, '+', bx + slotW - 12, 19, 12, '#fff');
+    const bx = w - Math.round(12 * s) - (4 - i) * (slotW + Math.round(6 * s));
+    if (Assets.hasKey('d_5')) {
+      Assets.drawImage(ctx, 'd_5', bx, slotY, slotW, slotH);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      drawRoundRect(ctx, bx, slotY, slotW, slotH, 12);
+      ctx.fill();
+    }
+    const ik = Math.round(28 * s);
+    Assets.drawImageFit(ctx, it.key, bx + Math.round(6 * s), slotY + (slotH - ik) / 2, ik, ik);
+    drawOutlinedText(
+      ctx,
+      String(it.val),
+      bx + Math.round(38 * s),
+      slotY + slotH / 2,
+      Math.max(11, Math.round(16 * s)),
+      it.color,
+      'left',
+      '#000'
+    );
+    drawOutlinedText(
+      ctx,
+      '+',
+      bx + slotW - Math.round(14 * s),
+      slotY + slotH / 2,
+      Math.max(12, Math.round(18 * s)),
+      '#fff',
+      'left',
+      '#000'
+    );
   });
+
+  return barH;
 }
 
 function drawTabs(ctx, w, h, tabs, active, icons) {
-  const tabH = 58;
+  const s = w / 750;
+  const tabH = Math.round(110 * s);
   const y = h - tabH;
   const tw = w / tabs.length;
-  Assets.drawImage(ctx, 'Toolbar_0', 0, y, w, tabH);
+
+  // 底栏浅色托底
+  ctx.fillStyle = 'rgba(90, 130, 160, 0.92)';
+  ctx.fillRect(0, y, w, tabH);
+  if (Assets.hasKey('Toolbar_0')) {
+    for (let i = 0; i < tabs.length; i++) {
+      Assets.drawImage(ctx, 'Toolbar_0', i * tw, y, tw, tabH);
+    }
+  }
+
   tabs.forEach((name, i) => {
     const cx = i * tw + tw / 2;
-    const ix = cx - 20;
-    const iy = y + 2;
-    if (i === active) {
-      Assets.drawImage(ctx, 'Toolbar_select', ix - 6, iy, 52, 40);
-    } else {
-      Assets.drawImage(ctx, 'Toolbar_1', ix - 2, iy + 2, 44, 34);
+    const plateW = Math.round((i === active ? 118 : 96) * s);
+    const plateH = Math.round(86 * s);
+    const ix = cx - plateW / 2;
+    const iy = y + Math.round(4 * s);
+    if (i === active && Assets.hasKey('Toolbar_select')) {
+      Assets.drawImage(ctx, 'Toolbar_select', ix, iy, plateW, plateH);
+    } else if (Assets.hasKey('Toolbar_1')) {
+      Assets.drawImage(ctx, 'Toolbar_1', ix + Math.round(6 * s), iy + Math.round(6 * s), plateW - Math.round(12 * s), plateH - Math.round(8 * s));
     }
     const iconKey = icons && icons[i];
     if (iconKey) {
-      Assets.drawImage(ctx, iconKey, cx - 16, iy + 4, 32, 28);
+      const iw = Math.round(48 * s);
+      Assets.drawImageFit(ctx, iconKey, cx - iw / 2, iy + Math.round(10 * s), iw, iw);
     }
-    drawOutlinedText(ctx, name, cx, y + tabH - 12, 11, i === active ? '#fff566' : '#ecf0f1', 'center');
+    drawOutlinedText(
+      ctx,
+      name,
+      cx,
+      y + tabH - Math.round(16 * s),
+      Math.max(12, Math.round(18 * s)),
+      i === active ? '#fff566' : '#ffffff',
+      'center',
+      '#000'
+    );
   });
   return { y, h: tabH, tw };
 }
@@ -245,6 +326,7 @@ module.exports = {
   strokePanel,
   drawText,
   drawOutlinedText,
+  drawLightBgText,
   measureBtn,
   drawButton,
   hitTest,

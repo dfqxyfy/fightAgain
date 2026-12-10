@@ -1,0 +1,24 @@
+[
+  1,
+  0,
+  0,
+  [["cc.JsonAsset", ["_name", "json"], 1]],
+  [[0, 0, 1, 3]],
+  [
+    [
+      0,
+      "Tdanalytics",
+      {
+        "appId": "db4460de4bbd490e9946fa7032ffc2ed",
+        "serverUrl": "https://dot.youpingame.com/",
+        "appShow": true,
+        "appHide": true
+      }
+    ]
+  ],
+  0,
+  0,
+  [],
+  [],
+  []
+]

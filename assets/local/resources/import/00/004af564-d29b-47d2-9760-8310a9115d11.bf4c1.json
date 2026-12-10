@@ -1,0 +1,26 @@
+[
+  1,
+  0,
+  0,
+  [["cc.JsonAsset", ["_name", "json"], 1]],
+  [[0, 0, 1, 3]],
+  [
+    [
+      0,
+      "UmaConfig",
+      {
+        "enabled": false,
+        "appKey": "668e6cbbcac2a664de669244",
+        "autoGetOpenid": true,
+        "debug": true,
+        "uploadUserInfo": true,
+        "enableVerify": true
+      }
+    ]
+  ],
+  0,
+  0,
+  [],
+  [],
+  []
+]

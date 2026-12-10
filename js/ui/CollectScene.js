@@ -5,7 +5,7 @@ const PlayerData = require('../core/PlayerData.js');
 const Audio = require('../core/Audio.js');
 
 function create(w, h) {
-  return { w, h, contentY: 56, scroll: 0, selected: '1', toast: '', toastT: 0 };
+  return { w, h, contentY: Math.round((96 * w) / 750), scroll: 0, selected: '1', toast: '', toastT: 0 };
 }
 
 function getCollectibleIds() {
@@ -59,8 +59,19 @@ function render(ctx, scene) {
       UI.COLORS.gold
     );
   }
-  scene.upBtn = { x: scene.w / 2 - 52, y: detY + 76, w: 104, h: 36 };
-  UI.drawButton(ctx, scene.upBtn, '升级', { size: 13 });
+  const giftCfg = Config.getSecretGiftConfig();
+  const oneP = giftCfg ? Config.parseItemData(giftCfg.miCangOnePrice || '') : null;
+  const tenP = giftCfg ? Config.parseItemData(giftCfg.miCangTenPrice || '') : null;
+  const keyId = oneP ? Math.floor(oneP.key) : 1005;
+  const oneCost = oneP ? Math.floor(oneP.value) : 1;
+  const tenCost = tenP ? Math.floor(tenP.value) : 9;
+  scene.upBtn = { x: 20, y: detY + 70, w: 96, h: 34 };
+  scene.gacha1Btn = { x: scene.w / 2 - 48, y: detY + 70, w: 96, h: 34 };
+  scene.gacha10Btn = { x: scene.w - 116, y: detY + 70, w: 96, h: 34 };
+  UI.drawButton(ctx, scene.upBtn, '升级', { size: 12 });
+  UI.drawButton(ctx, scene.gacha1Btn, `抽${oneCost}`, { size: 12, variant: 'blue' });
+  UI.drawButton(ctx, scene.gacha10Btn, `十连${tenCost}`, { size: 11 });
+  UI.drawOutlinedText(ctx, `钥匙 ${PlayerData.getProp(keyId)}`, scene.w - 20, detY + 22, 11, UI.COLORS.gold, 'right');
 
   if (scene.toastT > 0) UI.drawToast(ctx, scene.w, scene.h, scene.toast);
 }
@@ -77,10 +88,26 @@ function onTouch(scene, x, y) {
       return true;
     }
   }
-  if (UI.hitTest(scene.upBtn, x, y)) {
+  if (scene.upBtn && UI.hitTest(scene.upBtn, x, y)) {
     Audio.playClick();
     const r = PlayerData.tryCollectibleUpgrade(scene.selected);
     scene.toast = r.msg || (r.ok ? '升级成功' : '');
+    scene.toastT = 1.5;
+    if (r.ok) Audio.playUpgrade();
+    return true;
+  }
+  if (scene.gacha1Btn && UI.hitTest(scene.gacha1Btn, x, y)) {
+    Audio.playClick();
+    const r = PlayerData.drawCollectGacha(1);
+    scene.toast = r.msg || '';
+    scene.toastT = 1.5;
+    if (r.ok) Audio.playUpgrade();
+    return true;
+  }
+  if (scene.gacha10Btn && UI.hitTest(scene.gacha10Btn, x, y)) {
+    Audio.playClick();
+    const r = PlayerData.drawCollectGacha(10);
+    scene.toast = r.msg || '';
     scene.toastT = 1.5;
     if (r.ok) Audio.playUpgrade();
     return true;

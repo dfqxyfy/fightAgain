@@ -4,22 +4,29 @@ const Config = require('../core/Config.js');
 const PlayerData = require('../core/PlayerData.js');
 const Audio = require('../core/Audio.js');
 
-const WEAPON_IDS = [
-  '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
-  '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
-  '21', '22', '23', '24', '25', '26', '27', '31', '32', '33', '34',
-];
+function listWeaponIds() {
+  const all = Config.getAllWeapons();
+  if (all && all.length) return all.map((sk) => String(sk.id));
+  // 兜底：表未就绪时仍展示常见 id
+  return [
+    '1', '3', '4', '5', '6', '7', '8', '9', '10',
+    '11', '13', '14', '15', '18', '19', '21', '22', '23', '24', '25', '26', '27',
+    '31', '32', '33', '34',
+  ];
+}
 
 function create(w, h) {
-  return { w, h, contentY: 56, scroll: 0, selected: '1', toast: '', toastT: 0 };
+  return { w, h, contentY: Math.round((96 * w) / 750), scroll: 0, selected: '1', toast: '', toastT: 0 };
 }
 
 function render(ctx, scene) {
   const listTop = scene.contentY + 44;
   const detailH = 136;
   const listH = scene.h - listTop - 58 - detailH - 8;
+  const weaponIds = listWeaponIds();
+  if (weaponIds.indexOf(scene.selected) < 0) scene.selected = weaponIds[0] || '1';
 
-  UI.drawTitle(ctx, scene.w, scene.contentY + 20, '武器');
+  UI.drawTitle(ctx, scene.w, scene.contentY + 20, '副武器');
 
   const rowH = 56;
   ctx.save();
@@ -29,7 +36,7 @@ function render(ctx, scene) {
 
   let y = listTop - scene.scroll;
   scene.itemBtns = [];
-  WEAPON_IDS.forEach((wid) => {
+  weaponIds.forEach((wid) => {
     const skill = Config.getSkill(wid);
     const wpn = PlayerData.getWeapon(wid);
     const unlocked = wpn.unlocked || wpn.level > 0 || PlayerData.getProp(parseInt(wid, 10)) > 0;
@@ -38,9 +45,16 @@ function render(ctx, scene) {
       UI.fillPanel(ctx, 12, y, scene.w - 24, rowH - 4, unlocked ? 'diban_0' : 'di_2');
       const iconKey = Assets.getWeaponIcon(wid);
       UI.drawItemSlot(ctx, 18, y + 6, 44, iconKey, null, quality);
-      const name = (skill && skill.skillname) || '武器' + wid;
+      const name = (skill && skill.skillname) || '副武器' + wid;
       UI.drawOutlinedText(ctx, name, 72, y + 18, 14, unlocked ? '#fff' : '#666');
-      UI.drawOutlinedText(ctx, `Lv.${wpn.level || 0}  CD${(skill && skill.skillcd) || '-'}`, 72, y + 38, 12, UI.COLORS.muted);
+      UI.drawOutlinedText(
+        ctx,
+        `Lv.${wpn.level || 0}  CD${(skill && skill.skillcd) || '-'}`,
+        72,
+        y + 38,
+        12,
+        UI.COLORS.muted
+      );
       const eq = (PlayerData.getRaw().equipped || []).indexOf(wid) >= 0;
       if (eq) UI.drawOutlinedText(ctx, '已装备', scene.w - 28, y + 26, 12, '#2ecc71', 'right');
       if (scene.selected === wid) {
@@ -55,7 +69,7 @@ function render(ctx, scene) {
   ctx.restore();
   scene.listTop = listTop;
   scene.listH = listH;
-  scene.listContentH = WEAPON_IDS.length * rowH;
+  scene.listContentH = weaponIds.length * rowH;
 
   const detY = listTop + listH + 4;
   const skill = Config.getSkill(scene.selected);
@@ -77,7 +91,7 @@ function render(ctx, scene) {
   );
   UI.drawOutlinedText(
     ctx,
-    skill ? `技能倍率 ${skill.skillAttack}  冷却 ${skill.skillcd}s` : '',
+    skill ? `伤害倍率 ${skill.skillAttack}  冷却 ${skill.skillcd}s` : '',
     86,
     detY + 68,
     12,
@@ -129,4 +143,4 @@ function onTouch(scene, x, y) {
   return false;
 }
 
-module.exports = { create, render, update, onTouch, WEAPON_IDS };
+module.exports = { create, render, update, onTouch, listWeaponIds };

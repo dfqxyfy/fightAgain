@@ -1,0 +1,56 @@
+{
+  "elapsed_sec": 39.9,
+  "reports": [
+    {
+      "bundle": "home",
+      "jobs": 1423,
+      "ok": 742,
+      "skip": 680,
+      "fail": 1,
+      "fails": [
+        "res/iapGame/jiJinView/zi_5"
+      ],
+      "fail_count": 1
+    },
+    {
+      "bundle": "common",
+      "jobs": 458,
+      "ok": 61,
+      "skip": 397,
+      "fail": 0,
+      "fails": [],
+      "fail_count": 0
+    },
+    {
+      "bundle": "game",
+      "jobs": 661,
+      "ok": 445,
+      "skip": 215,
+      "fail": 1,
+      "fails": [
+        "ani/head/bd_145"
+      ],
+      "fail_count": 1
+    },
+    {
+      "bundle": "gameEffect",
+      "jobs": 103,
+      "ok": 81,
+      "skip": 21,
+      "fail": 1,
+      "fails": [
+        "bulletspine/骨头/wuqi_2"
+      ],
+      "fail_count": 1
+    },
+    {
+      "bundle": "audio",
+      "jobs": 103,
+      "ok": 0,
+      "skip": 103,
+      "fail": 0,
+      "fails": [],
+      "fail_count": 0
+    }
+  ]
+}

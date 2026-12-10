@@ -1,68 +1,236 @@
 const Config = require('../core/Config.js');
 const PlayerData = require('../core/PlayerData.js');
+const pathConfigIndex = require('../data/pathConfigIndex.js');
+const WeaponRuntime = require('./WeaponRuntime.js');
 
-const SEGMENT_RADIUS = 16;
-const PLAYER_Y_RATIO = 0.88;
+const SEGMENT_RADIUS = 22;
+const PLAYER_Y_RATIO = 0.93;
+const FENCE_Y_RATIO = 0.86;
+const PATH_STEP = 50;
+const BODY_GAP = 40;
+/** 原作 designResolution */
+const DESIGN_W = 750;
+const DESIGN_H = 1334;
 
 /**
- * 原作伤害（BaseSkill）：
- *   dmg = playerBaseAttribute.attack * skillAttack / 100
- *       * (1 + GetWaiBuJiaCheng(weaponId) / 100)
- * GetWaiBuJiaCheng = 武器各等级 addAtk 之和（百分比加成）
+ * 原作模式1（底栏）：
+ * - 龙沿 path 折线前进（50px 密化），身段火车式跟随
+ * - 头走完 path → 失败；全 fenduan 死 → 胜 / 下一波
+ * - 玩家底栏拖 X，默认向上开火
  */
+function densifyPath(waypoints) {
+  const out = [];
+  if (!waypoints || waypoints.length < 2) return out;
+  out.push({ x: waypoints[0].x, y: waypoints[0].y });
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const a = waypoints[i];
+    const b = waypoints[i + 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const n = Math.max(1, Math.floor(len / PATH_STEP));
+    for (let k = 1; k <= n; k++) {
+      const t = k / n;
+      out.push({ x: a.x + dx * t, y: a.y + dy * t });
+    }
+  }
+  return out;
+}
+
+/** Cocos 中心原点 + Y 向上 → Canvas 左上原点 + Y 向下 */
+function cocosToCanvas(pt, width, height) {
+  const sx = width / DESIGN_W;
+  const sy = height / DESIGN_H;
+  return {
+    x: width * 0.5 + pt.x * sx,
+    y: height * 0.5 - pt.y * sy,
+  };
+}
+
+function loadOfficialWaypoints(pathId, wave, width, height, fenceY, playerX) {
+  const loader = pathConfigIndex[String(pathId)];
+  if (!loader) return null;
+  let raw;
+  try {
+    raw = loader();
+  } catch (e) {
+    return null;
+  }
+  const pts = raw[String(wave)] || raw[String(wave + 1)] || raw['0'] || raw['1'];
+  if (!pts || !pts.length) return null;
+  const converted = pts.map((p) => cocosToCanvas(p, width, height));
+  // 对齐 DragonView：无 dragontagres 时追加玩家坐标为终点
+  converted.push({ x: playerX || width * 0.5, y: fenceY - 6 });
+  return converted;
+}
+
+/** 无 pathConfig 时按关卡种子合成「从上进入 → 蛇形下压 → 终点贴玩家」的路线 */
+function buildSyntheticWaypoints(width, height, fenceY, chapter, wave) {
+  const pts = [];
+  const seed = (chapter * 17 + wave * 91) % 97;
+  const margin = 36;
+  // 屏外上方入口（左右交替）
+  const enterX = wave % 2 === 0 ? width * 0.72 : width * 0.28;
+  pts.push({ x: enterX, y: -80 });
+  pts.push({ x: enterX + (wave % 2 === 0 ? -40 : 40), y: 40 });
+
+  // 多圈蛇形下压（对齐截图：从头顶入场 → 折线逼近底栏墙）
+  const rows = 12;
+  for (let r = 0; r < rows; r++) {
+    const y = 40 + r * ((fenceY - 80) / rows);
+    const amp = width * (0.34 + (seed % 5) * 0.012);
+    const dir = (r + wave) % 2 === 0 ? 1 : -1;
+    const x1 = width * 0.5 - amp * dir;
+    const x2 = width * 0.5 + amp * dir;
+    pts.push({ x: Math.max(margin, Math.min(width - margin, x1)), y });
+    pts.push({
+      x: Math.max(margin, Math.min(width - margin, width * 0.5)),
+      y: y + 10,
+    });
+    pts.push({ x: Math.max(margin, Math.min(width - margin, x2)), y: y + 22 });
+  }
+  // 终点：玩家防线前（对齐原作追加玩家坐标）
+  pts.push({ x: width * 0.5, y: fenceY - 6 });
+  return pts;
+}
+
+function pointOnPath(path, dist) {
+  if (!path.length) return { x: 0, y: 0, index: 0, done: true };
+  let remain = Math.max(0, dist);
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i];
+    const b = path[i + 1];
+    const seg = Math.hypot(b.x - a.x, b.y - a.y) || 1e-6;
+    if (remain <= seg) {
+      const t = remain / seg;
+      return {
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        index: i,
+        done: false,
+      };
+    }
+    remain -= seg;
+  }
+  const last = path[path.length - 1];
+  return { x: last.x, y: last.y, index: path.length - 1, done: true };
+}
+
+function pathLength(path) {
+  let L = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    L += Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y);
+  }
+  return L;
+}
+
+function parseLevelBg(level, difficulty) {
+  const parts = String((level && level.Levelbg) || '1,1,1').split(',');
+  return parseInt(parts[difficulty] || parts[0] || '1', 10) || 1;
+}
+
+function skinPad(n) {
+  const s = String(n || 1);
+  return s.length >= 2 ? s : s.padStart(2, '0');
+}
+
 function createBattle(chapter, difficulty, width, height) {
   const level = Config.getLevel(chapter);
-  const info = Config.getDragonInfo(level.dragonJsonId);
-  const hpCsv = Config.parseCsvNums(info.hp);
-  const mult = Config.getDifficultyHpMult(level, difficulty);
-  const segments = hpCsv.map((hp, i) => ({
-    index: i,
-    maxHp: Math.max(1, Math.floor(hp * mult)),
-    hp: Math.max(1, Math.floor(hp * mult)),
-    alive: true,
-    x: width * 0.5,
-    y: 0,
-    color: i % 3 === 0 ? '#e74c3c' : i % 3 === 1 ? '#9b59b6' : '#3498db',
-  }));
+  // 原作：dragonId = 波次龙表；dragonJsonId = path 文件 id
+  const dragonIds = String((level && level.dragonId) || '1')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const fenceY = height * FENCE_Y_RATIO;
+  const playerY = height * PLAYER_Y_RATIO;
+  const bgStyle = parseLevelBg(level, difficulty);
 
-  const attrs = PlayerData.computeAttributes();
-  const equipped = (PlayerData.getRaw().equipped || ['1']).map((id) => String(id));
-
-  const weapons = equipped.map((wid) => {
-    const skill = Config.getSkill(wid);
-    let addAtk = 0;
-    const w = PlayerData.getWeapon(wid);
-    for (let lv = 1; lv <= (w.level || 0); lv++) {
-      const row = Config.getWeaponLevelRow(wid, lv);
-      if (row) addAtk += parseFloat(row.addAtk) || 0;
+  const pathId = String((level && (level.dragonJsonId || level.id)) || chapter);
+  const diff = difficulty | 0;
+  const waves = dragonIds.map((id, wi) => {
+    const info = Config.getDragonInfo(id) || {};
+    const hpCsv = Config.parseCsvNums(info.hp || '');
+    // 对齐 DragonNewFenDun：段数 = allbody / cutbody（不是 hp 表全长）
+    const cutbody = Math.max(1, parseInt(info.cutbody, 10) || 5);
+    const allbody = Math.max(cutbody, parseInt(info.allbody, 10) || hpCsv.length * cutbody);
+    const segmentCount = Math.max(1, Math.floor(allbody / cutbody));
+    // 难度系数：0 简单 dragonhp / 1 困难 dragonhpkunnan / 2 地狱 dragonhpdiyu
+    const mult = Config.getDifficultyHpMult(level, diff);
+    const easyMult = parseFloat(level && level.dragonhp) || 1;
+    const skin = skinPad(info.dragonskin || 1);
+    const waypoints =
+      loadOfficialWaypoints(pathId, wi, width, height, fenceY, width * 0.5) ||
+      buildSyntheticWaypoints(width, height, fenceY, chapter, wi);
+    const path = densifyPath(waypoints);
+    // 对齐 DragonNewFenDun.init：
+    //   fenduanHp = dragoninfo.hp[i] * 难度系数
+    //   若结果为假值 → 100 * level.dragonhp
+    const segments = [];
+    for (let i = 0; i < segmentCount; i++) {
+      let fenduanHp = (hpCsv[i] || 0) * mult;
+      if (!fenduanHp) fenduanHp = 100 * easyMult;
+      // 对齐原作 boxinfo / 地狱 boxinfo2：1无 2词条 3武器 4高级词条
+      const boxType = Config.resolveSegmentBoxType(info, i, diff);
+      segments.push({
+        index: i,
+        maxHp: fenduanHp,
+        hp: fenduanHp,
+        alive: true,
+        x: path[0] ? path[0].x : width * 0.5,
+        y: path[0] ? path[0].y : -40,
+        boxType,
+        spotSeed: (i * 17 + 3) % 97,
+        bodyKey: `ani_body_st_${skin}`,
+        headKey: `ani_head_bd_${skin}`,
+        pathDist: -i * BODY_GAP,
+        visible: false,
+        dots: [],
+      });
     }
     return {
-      weaponId: wid,
-      skill,
-      addAtk,
-      cd: parseFloat(skill && skill.skillcd) || 1,
-      timer: 0,
-      skillAttack: parseFloat(skill && skill.skillAttack) || 100,
+      dragonId: id,
+      info,
+      skin,
+      cutbody,
+      path,
+      pathLen: pathLength(path),
+      segments,
+      headDist: 0,
+      bodySpeed: parseFloat(info.bodyspeed) || 1,
+      active: wi === 0,
+      done: false,
     };
   });
 
-  const bodySpeed = parseFloat(info.bodyspeed) || 1.6;
-  const back = parseFloat(level.dragonbackdis) || 3800;
-  // 用 back 距离换算屏幕推进，保证有足够输出时间
-  const startOffset = -Math.min(420, back * 0.08);
+  const attrs = PlayerData.computeAttributes();
+  let equipped = (PlayerData.getRaw().equipped || []).map((id) => String(id)).filter(Boolean);
+  if (!equipped.length) equipped = ['1'];
+  equipped = equipped.slice(0, Config.MAX_EQUIP_SLOTS);
+  const weapons = equipped.map((wid, wi) => makeWeaponSlot(wid, wi, equipped.length));
 
   const state = {
     chapter,
     difficulty,
     level,
-    info,
     width,
     height,
-    segments,
-    speed: bodySpeed * 0.55,
-    moveY: startOffset,
+    waves,
+    waveIndex: 0,
+    bgStyle,
+    wallKey: `wall${bgStyle}_1`,
+    wallKey2: `wall${bgStyle}_2`,
+    wallStripKey: `wall_${bgStyle}`,
+    floorKey: 'battle_floor_sand',
+    floorSourceKey: 'res/bg/bg/14/2000-2000_10',
+    groundArtKey: 'fight_bg_6',
+    overlayKey: chapter >= 20 ? `res_bg_bg_${chapter}_guang_1` : null,
+    speedMul: 1,
     playerX: width * 0.5,
-    playerY: height * PLAYER_Y_RATIO,
+    playerY,
+    bearSize: 88,
+    muzzleY: fenceY - 2, // 小熊正上方枪口（与防线横线对齐）
+    fenceY,
+    aimAngle: -Math.PI / 2,
     bullets: [],
     attrs,
     weapons,
@@ -72,117 +240,277 @@ function createBattle(chapter, difficulty, width, height) {
       critDmg: 0,
       fireRate: 1,
       projectiles: 1,
+      pierce: 0,
+      bulletSpeedMul: 1,
     },
     kills: 0,
     killsSinceBuff: 0,
     wordPicksDone: 0,
+    pickedWordIds: [],
     buffPick: null,
+    weaponPick: null, // 宝箱开出的武器三选一
+    boxRewardKind: null, // 'word' | 'weapon' | 'premium'
     revivesLeft: 3,
     won: false,
     lost: false,
     paused: false,
     time: 0,
-    pathPhase: 0,
     wordRefreshLeft: parseInt(Config.getConfig('wordshuaxincount', '3'), 10) || 3,
     wordGetAllLeft: parseInt(Config.getConfig('wordhuodecount', '2'), 10) || 2,
     wordHighQuality: 0,
     floatTexts: [],
+    hitFx: [],
     timeScale: 1,
     pausedByUser: false,
+    bossComingT: 1.4,
+    // 兼容旧字段
+    segments: waves[0] ? waves[0].segments : [],
+    info: waves[0] ? waves[0].info : {},
+    headIconKey: null,
   };
-  layoutSegments(state);
+
+  const skin0 = waves[0] && waves[0].skin;
+  state.headIconKey = skin0 ? `ani_head_bd_${skin0}` : (level && level.bossSpineName) || 'guaiwu_1';
+  syncActiveSegments(state);
   return state;
 }
 
-function layoutSegments(state) {
-  let slot = 0;
-  state.segments.forEach((s) => {
-    if (!s.alive) return;
-    s.slot = slot++;
-  });
+function syncActiveSegments(state) {
+  const wave = state.waves[state.waveIndex];
+  state.segments = wave ? wave.segments : [];
+  state.info = wave ? wave.info : {};
+  if (wave) state.headIconKey = `ani_head_bd_${wave.skin}`;
 }
 
-function rollDamage(state, w) {
-  // 与原作一致
-  let dmg = state.attrs.attack * (w.skillAttack / 100);
-  dmg *= 1 + (w.addAtk || 0) / 100;
-  dmg *= state.buffs.dmgMul;
-  const critChance = (state.attrs.critChance || 0) + state.buffs.crit;
-  const critDmg = (state.attrs.critDamage || 200) + state.buffs.critDmg;
-  if (Math.random() < critChance) dmg *= critDmg / 100;
-  return Math.max(1, Math.floor(dmg));
+function activeWave(state) {
+  return state.waves[state.waveIndex] || null;
 }
 
 function findTarget(state) {
-  const alive = state.segments.filter((s) => s.alive);
+  const alive = state.segments.filter((s) => s.alive && s.visible);
   if (!alive.length) return null;
   alive.sort((a, b) => b.y - a.y);
   return alive[0];
-}
-
-function spawnBullet(state, w, target, spreadIndex, spreadTotal) {
-  const dmg = rollDamage(state, w);
-  const angle = spreadTotal <= 1 ? -Math.PI / 2 : -Math.PI / 2 + ((spreadIndex - (spreadTotal - 1) / 2) * 0.12);
-  const speed = 620;
-  state.bullets.push({
-    x: state.playerX + (spreadIndex - (spreadTotal - 1) / 2) * 10,
-    y: state.playerY - 20,
-    vx: Math.cos(angle) * speed,
-    vy: Math.sin(angle) * speed,
-    targetIndex: target.index,
-    weaponId: w.weaponId,
-    speed,
-    dmg,
-    life: 2.5,
-  });
-}
-
-function fireWeapon(state, w) {
-  const target = findTarget(state);
-  if (!target) return;
-  const n = Math.max(1, state.buffs.projectiles | 0);
-  for (let i = 0; i < n; i++) spawnBullet(state, w, target, i, n);
 }
 
 function stripHtml(s) {
   return String(s || '').replace(/<[^>]+>/g, '');
 }
 
-function applyWordEffect(state, word) {
-  const title = word.citiaobiaoti || '';
-  const desc = stripHtml(word.citiaomiaoshu || '');
-  const type = parseInt(word.citiaoshuzhitype, 10) || 0;
+/** 构建局内武器槽（表驱动 attackstate / skillcd） */
+function makeWeaponSlot(wid, wi, total) {
+  return WeaponRuntime.buildSlot(wid, wi, total, PlayerData);
+}
 
-  if (/数量/.test(title) || /数量/.test(desc)) {
-    const m = desc.match(/\+(\d+)/);
-    state.buffs.projectiles += m ? parseInt(m[1], 10) : Math.max(1, type || 1);
-  } else if (/伤害|攻击/.test(title) || /伤害|攻击/.test(desc)) {
-    const m = desc.match(/\+(\d+)/);
-    const pct = m ? parseInt(m[1], 10) : 10;
-    state.buffs.dmgMul *= 1 + pct / 100;
-  } else if (/暴击伤害/.test(title) || /暴击伤害/.test(desc)) {
-    const m = desc.match(/\+(\d+)/);
-    state.buffs.critDmg += m ? parseInt(m[1], 10) : 20;
-  } else if (/暴击/.test(title) || /暴击/.test(desc)) {
-    const m = desc.match(/\+(\d+(\.\d+)?)/);
-    state.buffs.crit += m ? parseFloat(m[1]) / 100 : 0.05;
-  } else if (/冷却|攻速|速度|射速/.test(title) || /冷却|攻速|射速/.test(desc)) {
-    const m = desc.match(/\+(\d+)/);
-    const pct = m ? parseInt(m[1], 10) : 15;
-    state.buffs.fireRate *= 1 + pct / 100;
-  } else if (/穿透/.test(title) || /穿透/.test(desc)) {
-    state.buffs.dmgMul *= 1.08;
-  } else if (type >= 1 && type <= 5) {
-    state.buffs.projectiles += type;
-  } else {
-    state.buffs.dmgMul *= 1.12;
+function fireWeapon(state, w) {
+  WeaponRuntime.fireWeapon(state, w);
+}
+
+function relayoutWeaponOffsets(state) {
+  const n = state.weapons.length;
+  state.weapons.forEach((w, i) => {
+    w.offsetX = (i - (n - 1) / 2) * 54;
+    w.isPrimary = i === 0;
+  });
+}
+
+/**
+ * 怪物宝箱（对齐 Item_Box / UI_GameWord.boxtype）：
+ * 2 词条三选一；3 副武器三选一；4 高级词条三选一。
+ */
+function openSegmentBox(state, boxType) {
+  if (state.buffPick || state.weaponPick) return false;
+  const t = boxType | 0;
+  if (t === 3) {
+    const choices = rollWeaponChoices(state, 3);
+    if (choices.length) {
+      state.weaponPick = choices;
+      state.boxRewardKind = 'weapon';
+      state.paused = true;
+      return true;
+    }
+    // 无可选武器时退回词条
+    state.boxRewardKind = 'word';
+    return offerWordCards(state);
   }
+  if (t === 4) {
+    state.boxRewardKind = 'premium';
+    state.wordHighQuality = Math.max(state.wordHighQuality || 0, 2);
+    return offerWordCards(state);
+  }
+  if (t === 2) {
+    state.boxRewardKind = 'word';
+    return offerWordCards(state);
+  }
+  return false;
+}
+
+/** 只抽增强子弹相关词条 */
+function offerBulletWords(state) {
+  const picks = Config.getRandomWords(3, state.difficulty, state.wordHighQuality || 0, {
+    ...getWordPickOpts(state),
+    bulletBoostOnly: true,
+  });
+  if (!picks.length) {
+    // 无子弹词条时退回普通词条池，避免空宝箱
+    return offerWordCards(state);
+  }
+  state.buffPick = picks;
+  state.paused = true;
+  return true;
+}
+
+function rollWeaponChoices(state, count) {
+  const owned = new Set((state.weapons || []).map((w) => String(w.weaponId)));
+  let pool = Config.parseCsvNums((state.level && state.level.weaponChoose) || '')
+    .map(String)
+    .filter((id) => id && !owned.has(id) && Config.getSkill(id));
+  if (pool.length < count) {
+    const extra = (Config.getAllWeapons() || [])
+      .map((s) => String(s.id))
+      .filter((id) => id && !owned.has(id) && !pool.includes(id));
+    // 打乱补足
+    for (let i = extra.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = extra[i];
+      extra[i] = extra[j];
+      extra[j] = t;
+    }
+    pool = pool.concat(extra);
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = pool[i];
+    pool[i] = pool[j];
+    pool[j] = t;
+  }
+  return pool.slice(0, count).map((id) => Config.getSkill(id)).filter(Boolean);
+}
+
+function applyWeaponPick(state, skill) {
+  if (!skill) return false;
+  const wid = String(skill.id);
+  if ((state.weapons || []).some((w) => String(w.weaponId) === wid)) {
+    state.weaponPick = null;
+    state.paused = false;
+    return false;
+  }
+  // 局内立即装备，并解锁写入存档（槽位上限与仓库一致）
+  const raw = PlayerData.getRaw();
+  raw.weapons[wid] = raw.weapons[wid] || { level: 0, unlocked: true };
+  raw.weapons[wid].unlocked = true;
+  raw.equipped = raw.equipped || [];
+  if (raw.equipped.indexOf(wid) < 0) {
+    if (raw.equipped.length >= Config.MAX_EQUIP_SLOTS) raw.equipped.shift();
+    raw.equipped.push(wid);
+  }
+  PlayerData.save();
+  state.weapons.push(makeWeaponSlot(wid, state.weapons.length, state.weapons.length + 1));
+  relayoutWeaponOffsets(state);
+  state.weaponPick = null;
+  state.boxRewardKind = null;
+  state.paused = false;
+  pushFloat(state, state.playerX, state.playerY - 60, `获得 ${skill.skillname || '副武器'}`, '#ffe566');
+  return true;
+}
+
+function getWordPickOpts(state) {
+  const ownedWeaponIds = (state.weapons || []).map((w) => String(w.weaponId));
+  const weaponLevels = {};
+  ownedWeaponIds.forEach((wid) => {
+    const wpn = PlayerData.getWeapon(wid);
+    weaponLevels[wid] = (wpn && wpn.level) || 0;
+  });
+  return {
+    ownedWeaponIds,
+    weaponLevels,
+    pickedWordIds: state.pickedWordIds || [],
+  };
+}
+
+function offerWordCards(state) {
+  const picks = Config.getRandomWords(3, state.difficulty, state.wordHighQuality || 0, getWordPickOpts(state));
+  if (!picks.length) return false;
+  state.buffPick = picks;
+  state.paused = true;
+  return true;
+}
+
+/**
+ * BuffType（Const_Game）→ 局内 state.buffs
+ * 1连续攻击 2暴击几率 3攻击速度 4暴击伤害 5伤害加成 6穿透次数
+ * 13子弹数量 16子弹速度 18穿透效果 …
+ */
+function applyBuffRow(state, buff) {
+  if (!buff) return false;
+  const vt = parseInt(buff.valuetype, 10) || 0;
+  const val = parseFloat(buff.value) || 0;
+  switch (vt) {
+    case 2: // 暴击几率（表多为百分比）
+      state.buffs.crit += val / 100;
+      return true;
+    case 3: // 攻击速度
+      state.buffs.fireRate *= 1 + val / 100;
+      return true;
+    case 4: // 暴击伤害
+      state.buffs.critDmg += val;
+      return true;
+    case 5: // 伤害加成
+      state.buffs.dmgMul *= 1 + val / 100;
+      return true;
+    case 6: // 穿透次数
+    case 18: // 穿透效果
+      state.buffs.pierce = (state.buffs.pierce || 0) + Math.max(1, val || 1);
+      return true;
+    case 13: // 子弹数量增加
+      state.buffs.projectiles += Math.max(1, val | 0);
+      return true;
+    case 16: // 子弹速度加成
+      state.buffs.bulletSpeedMul = (state.buffs.bulletSpeedMul || 1) * (1 + val / 100);
+      return true;
+    case 1: // 连续攻击 → 近似提高射速
+      state.buffs.fireRate *= 1 + Math.max(5, val || 10) / 100;
+      return true;
+    case 7: // 攻击体积变大 → 轻微伤害
+      state.buffs.dmgMul *= 1.05;
+      return true;
+    default:
+      // 未映射类型：保守 +5% 伤害，避免空选
+      state.buffs.dmgMul *= 1.05;
+      return false;
+  }
+}
+
+function applyWordEffect(state, word) {
+  if (!word) return;
+  const wid = String(word.weaponId || '-1');
+  // 武器专属增益：局内没有该武器则不生效
+  if (wid !== '-1' && wid !== '999') {
+    const has = (state.weapons || []).some((w) => String(w.weaponId) === wid);
+    if (!has) return;
+  }
+
+  const buffIds = Config.parseCsvNums(word.citiaoshuzhitype || '');
+  let applied = false;
+  if (buffIds.length) {
+    buffIds.forEach((id) => {
+      const buff = Config.getBuff(id);
+      if (buff) applied = applyBuffRow(state, buff) || applied;
+    });
+  }
+  if (!applied) {
+    // 表缺失时的兜底（不应作为主路径）
+    state.buffs.dmgMul *= 1.08;
+  }
+  state.pickedWordIds = state.pickedWordIds || [];
+  state.pickedWordIds.push(String(word.id));
   state.wordPicksDone++;
 }
 
 function applyWordBuff(state, word) {
   applyWordEffect(state, word);
   state.buffPick = null;
+  state.boxRewardKind = null;
   state.paused = false;
 }
 
@@ -190,6 +518,7 @@ function applyAllWordBuffs(state) {
   if (!state.buffPick || (state.wordGetAllLeft || 0) <= 0) return false;
   state.buffPick.forEach((w) => applyWordEffect(state, w));
   state.buffPick = null;
+  state.boxRewardKind = null;
   state.paused = false;
   state.wordGetAllLeft -= 1;
   return true;
@@ -200,7 +529,11 @@ function refreshWordPick(state) {
   if ((state.wordRefreshLeft || 0) <= 0) return false;
   state.wordRefreshLeft -= 1;
   state.wordHighQuality = (state.wordHighQuality || 0) + 1;
-  state.buffPick = Config.getRandomWords(3, state.difficulty, state.wordHighQuality);
+  const opts = getWordPickOpts(state);
+  if (state.boxRewardKind === 'bullet') opts.bulletBoostOnly = true;
+  const picks = Config.getRandomWords(3, state.difficulty, state.wordHighQuality, opts);
+  if (!picks.length) return false;
+  state.buffPick = picks;
   return true;
 }
 
@@ -208,102 +541,415 @@ function maybeOfferWords(state) {
   const every = 4;
   if (state.killsSinceBuff < every) return;
   state.killsSinceBuff = 0;
-  state.buffPick = Config.getRandomWords(3, state.difficulty, state.wordHighQuality || 0);
-  state.paused = true;
+  offerWordCards(state);
 }
 
 function pushFloat(state, x, y, text, color) {
   state.floatTexts.push({ x, y, text, color: color || '#fff566', life: 0.7, vy: -40 });
 }
 
+/** 原作 GetGameHpProgress：死段 HP 和 / 总 HP 和 */
 function getProgress(state) {
-  const total = state.segments.length || 1;
-  const dead = state.segments.filter((s) => !s.alive).length;
+  let total = 0;
+  let dead = 0;
+  state.waves.forEach((w) => {
+    w.segments.forEach((s) => {
+      total += s.maxHp;
+      if (!s.alive) dead += s.maxHp;
+    });
+  });
+  if (!total) return 0;
   return Math.floor((dead / total) * 100);
 }
 
+function advanceWaveOrWin(state) {
+  const wave = activeWave(state);
+  if (wave) {
+    wave.done = true;
+    wave.active = false;
+  }
+  const next = state.waveIndex + 1;
+  if (next < state.waves.length) {
+    state.waveIndex = next;
+    state.waves[next].active = true;
+    state.waves[next].headDist = 0;
+    state.bossComingT = 1.0;
+    syncActiveSegments(state);
+    return;
+  }
+  state.won = true;
+}
+
+/**
+ * 某段 HP 归零消失后：前方存活段回退，接到后方第一个仍存活的段上，
+ * 避免后方段前移填空（对齐原作 breakBody → dragonBack）。
+ */
+function retreatFrontToAlive(wave, deadSeg) {
+  if (!wave || !deadSeg) return;
+  let behind = null;
+  for (let i = 0; i < wave.segments.length; i++) {
+    const s = wave.segments[i];
+    if (s.alive && s.index > deadSeg.index) {
+      behind = s;
+      break;
+    }
+  }
+  if (!behind) return; // 打死的是当前最尾端，前方无需回退
+
+  let frontCount = 0;
+  for (let i = 0; i < wave.segments.length; i++) {
+    const s = wave.segments[i];
+    if (s.alive && s.index < deadSeg.index) frontCount += 1;
+  }
+  // behind 将成为整列第 frontCount 号位（头=0）
+  const anchorDist = Number.isFinite(behind.pathDist) ? behind.pathDist : wave.headDist - BODY_GAP;
+  wave.headDist = Math.max(0, anchorDist + frontCount * BODY_GAP);
+}
+
+function layoutWaveSegments(wave, state) {
+  const head = wave.segments.find((s) => s.alive);
+  if (!head) return null;
+
+  const at = pointOnPath(wave.path, wave.headDist);
+  head.x = at.x;
+  head.y = at.y;
+  head.pathDist = wave.headDist;
+  head.slot = 0;
+  head.visible = head.y > -60 && head.y < state.height + 40;
+
+  let slot = 0;
+  wave.segments.forEach((s) => {
+    if (!s.alive) return;
+    if (s === head) return;
+    slot += 1;
+    s.slot = slot;
+    const dist = wave.headDist - slot * BODY_GAP;
+    if (dist < 0) {
+      s.visible = false;
+      s.x = wave.path[0].x;
+      s.y = wave.path[0].y - 20;
+      s.pathDist = dist;
+      return;
+    }
+    const p = pointOnPath(wave.path, dist);
+    s.x = p.x;
+    s.y = p.y;
+    s.pathDist = dist;
+    s.visible = s.y > -60 && s.y < state.height + 40;
+  });
+  return at;
+}
+
+function updateWaveMotion(state, wave, dt) {
+  // 原作每帧移动 bodyspeed 像素（约 60fps）→ 折合 bodyspeed*60 px/s
+  const v = Math.max(0.3, wave.bodySpeed * 60 * (state.speedMul || 1));
+  wave.headDist += v * dt;
+
+  if (!wave.segments.some((s) => s.alive)) {
+    advanceWaveOrWin(state);
+    return;
+  }
+
+  const at = layoutWaveSegments(wave, state);
+  // 走完路径 → 失败（对齐 head moveIndex >= path.length）
+  if (at && (at.done || wave.headDist >= wave.pathLen - 1)) {
+    state.lost = true;
+  }
+}
+
+/** 当前波次存活段剩余总血（只随扣血下降，切段不会跳高） */
+function getAliveHp(state) {
+  let sum = 0;
+  (state.segments || []).forEach((s) => {
+    if (s.alive) sum += Math.max(0, s.hp);
+  });
+  return sum;
+}
+
+/** 扣血：只减不增，且不超过 maxHp */
+function applySegmentDamage(s, dmg) {
+  const dealt = Math.max(0, Number(dmg) || 0);
+  const next = Math.max(0, Math.min(s.maxHp, s.hp - dealt));
+  s.hp = Math.min(s.hp, next);
+  return Math.max(0, dealt);
+}
+
 function update(state, dt) {
+  if (state.bossComingT > 0) {
+    state.bossComingT -= dt;
+    return;
+  }
   if (state.won || state.lost || state.paused || state.pausedByUser) return;
   const ts = state.timeScale || 1;
   dt *= ts;
   state.time += dt;
 
-  // 飘字
   state.floatTexts.forEach((f) => {
     f.life -= dt;
     f.y += f.vy * dt;
   });
   state.floatTexts = state.floatTexts.filter((f) => f.life > 0);
+  (state.hitFx || []).forEach((fx) => {
+    fx.life -= dt;
+    fx.r += 40 * dt;
+  });
+  state.hitFx = (state.hitFx || []).filter((fx) => fx.life > 0);
 
+  // 各装备武器按自身 skillcd（/fireRate，下限 0.1）发射
+  state.aimAngle = -Math.PI / 2;
   state.weapons.forEach((w) => {
-    w.timer -= dt * state.buffs.fireRate;
-    if (w.timer <= 0) {
+    const interval = WeaponRuntime.fireInterval(state, w);
+    w.fireAcc = (w.fireAcc || 0) + dt;
+    let guard = 0;
+    while (w.fireAcc >= interval && guard++ < 8) {
+      w.fireAcc -= interval;
       fireWeapon(state, w);
-      w.timer = Math.max(0.12, w.cd);
     }
   });
 
+  WeaponRuntime.tickDots(state, dt, applySegmentDamage, pushFloat);
+  // DoT 也可能打死段
+  state.segments.forEach((s) => {
+    if (s.alive && s.hp <= 0) onSegmentKilled(state, s);
+  });
+
+  // 弹道运动与副武器动画
   state.bullets.forEach((b) => {
-    const tgt = state.segments[b.targetIndex];
-    if (tgt && tgt.alive) {
-      const dx = tgt.x - b.x;
-      const dy = tgt.y - b.y;
-      const len = Math.sqrt(dx * dx + dy * dy) || 1;
-      // 追踪 + 初速度混合
-      b.vx = b.vx * 0.7 + (dx / len) * b.speed * 0.3;
-      b.vy = b.vy * 0.7 + (dy / len) * b.speed * 0.3;
+    b.age = (b.age || 0) + dt;
+    if (b.spinSpeed) b.spin = (b.spin || 0) + b.spinSpeed * dt;
+    if (b.kind === 'orbit') {
+      b.orbitA = (b.orbitA || 0) + (b.orbitSpeed || 3.2) * dt;
+      b.x = state.playerX + Math.cos(b.orbitA) * (b.orbitR || 52);
+      b.y = (state.muzzleY || state.playerY) - 28 + Math.sin(b.orbitA) * (b.orbitR || 52) * 0.55;
+    } else if (b.kind === 'beam' || b.kind === 'chain') {
+      b.x += 0;
+      b.y += 0;
+    } else if (b.kind === 'aoe') {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    } else {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.kind === 'tornado') b.x += Math.sin(b.age * 8) * 28 * dt;
+      if (b.bounce || b.kind === 'bounce') {
+        if (b.x < 14) {
+          b.x = 14;
+          b.vx = Math.abs(b.vx);
+        } else if (b.x > state.width - 14) {
+          b.x = state.width - 14;
+          b.vx = -Math.abs(b.vx);
+        }
+        if (b.y < 18) {
+          b.y = 18;
+          b.vy = Math.abs(b.vy);
+        } else if (b.y > (state.fenceY || state.height * 0.86) - 8) {
+          b.y = (state.fenceY || state.height * 0.86) - 8;
+          b.vy = -Math.abs(b.vy);
+        }
+      }
+      if (b.kind === 'meteor' && b.targetY != null && b.y >= b.targetY && !b._exploded) {
+        b.y = b.targetY;
+        b.x = b.targetX != null ? b.targetX : b.x;
+        b._exploded = true;
+        explodeAoe(state, b);
+        b.life = 0;
+      }
     }
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
     b.life -= dt;
+    if (b.kind === 'aoe' && b.life <= 0 && !b._exploded) {
+      b._exploded = true;
+      explodeAoe(state, b);
+    }
   });
-  state.bullets = state.bullets.filter((b) => b.life > 0 && b.y > -60 && b.y < state.height + 40);
+  state.bullets = state.bullets.filter((b) => b.life > 0 && b.y > -120 && b.y < state.height + 60 && b.x > -80 && b.x < state.width + 80);
 
   state.bullets.forEach((b) => {
+    if (b.kind === 'aoe' || b.kind === 'meteor') return;
+    if (b.kind === 'chain') {
+      resolveChain(state, b);
+      return;
+    }
+    if (b.kind === 'beam') {
+      damageBeam(state, b);
+      return;
+    }
+    if (b.kind === 'slash') {
+      damageRadius(state, b, b.aoeR || 78, true);
+      return;
+    }
+    if (b.kind === 'orbit' || b.kind === 'tornado' || b.kind === 'wave') {
+      if (b.kind === 'wave') b.hitR = 18 + (b.age || 0) * 64;
+      damageRadius(state, b, b.hitR || 28, false);
+      return;
+    }
     for (let i = 0; i < state.segments.length; i++) {
       const s = state.segments[i];
-      if (!s.alive) continue;
-      if (Math.hypot(b.x - s.x, b.y - s.y) < SEGMENT_RADIUS + 12) {
-        s.hp -= b.dmg;
-        pushFloat(state, s.x, s.y - 10, '-' + b.dmg, '#fff566');
-        b.life = 0;
-        if (s.hp <= 0) {
-          s.alive = false;
-          state.kills++;
-          state.killsSinceBuff++;
-          layoutSegments(state);
-          maybeOfferWords(state);
+      if (!s.alive || !s.visible) continue;
+      const sid = s.index;
+      if (b.hitIds && b.hitIds[sid]) continue;
+      const hitR = SEGMENT_RADIUS + 10 + (b.scale || 0.5) * 6;
+      if (Math.hypot(b.x - s.x, b.y - s.y) < hitR) {
+        if (b.explodeOnHit || b.kind === 'burst') {
+          explodeAoe(state, b);
+          b.life = 0;
+          break;
         }
-        break;
+        hurtSegment(state, s, b, b.tint || (b.isCrit ? '#ff6b6b' : '#fff566'));
+        if (!b.hitIds) b.hitIds = {};
+        b.hitIds[sid] = 1;
+        const pierceLeft = b.pierce | 0;
+        if (pierceLeft > 0) b.pierce = pierceLeft - 1;
+        else b.life = 0;
+        if (b.life <= 0) break;
       }
     }
   });
 
-  state.pathPhase += dt * state.speed * 30;
-  const cx = state.width * 0.5;
-  const amp = state.width * 0.26;
-  const gap = SEGMENT_RADIUS * 2.05;
+  const wave = activeWave(state);
+  if (wave && !wave.done) updateWaveMotion(state, wave, dt);
+}
+
+function hurtSegment(state, s, b, color) {
+  applySegmentDamage(s, b.dmg);
+  const shown = Math.max(1, Math.floor(Math.max(0, b.dmg)));
+  pushFloat(state, s.x, s.y - 10, '-' + shown, color || (b.isCrit ? '#ff6b6b' : '#fff566'));
+  state.hitFx.push({ x: s.x, y: s.y, life: 0.28, r: 8, color: b.tint || '#ffe566' });
+  if (b.burn) WeaponRuntime.applyDot(state, s, 'burn', b.dmg);
+  if (b.poison) WeaponRuntime.applyDot(state, s, 'poison', b.dmg);
+  if (s.hp <= 0) onSegmentKilled(state, s);
+}
+
+function damageRadius(state, b, radius, once) {
   state.segments.forEach((s) => {
-    if (!s.alive) return;
-    const i = s.slot || 0;
-    s.y = state.moveY - i * gap;
-    s.x = cx + Math.sin(state.pathPhase * 0.02 + i * 0.22) * amp;
+    if (!s.alive || !s.visible) return;
+    const sid = s.index;
+    if (once) {
+      if (b.hitIds && b.hitIds[sid]) return;
+    } else if (b.hitCd && b.hitCd[sid] != null && state.time - b.hitCd[sid] < 0.32) {
+      return;
+    }
+    if (Math.hypot(b.x - s.x, b.y - s.y) > radius + SEGMENT_RADIUS) return;
+    hurtSegment(state, s, b, b.tint || '#ffe566');
+    if (!b.hitIds) b.hitIds = {};
+    b.hitIds[sid] = 1;
+    if (!b.hitCd) b.hitCd = {};
+    b.hitCd[sid] = state.time;
   });
+}
 
-  // 仅当龙头进入屏幕后才推进威胁；屏幕外加速靠近
-  const head = state.segments.find((s) => s.alive);
-  if (head) {
-    const approach = head.y < 40 ? state.speed * 70 : state.speed * 28;
-    state.moveY += dt * approach;
+function damageBeam(state, b) {
+  const len = b.beamLen || 160;
+  const half = (b.beamW || 16) * 0.5 + 8;
+  const top = b.y - len;
+  state.segments.forEach((s) => {
+    if (!s.alive || !s.visible) return;
+    const sid = s.index;
+    if (b.hitIds && b.hitIds[sid]) return;
+    if (Math.abs(s.x - b.x) > half + SEGMENT_RADIUS) return;
+    if (s.y > b.y + 8 || s.y < top - SEGMENT_RADIUS) return;
+    hurtSegment(state, s, b, b.tint || '#7fe7ff');
+    if (!b.hitIds) b.hitIds = {};
+    b.hitIds[sid] = 1;
+  });
+}
+
+function resolveChain(state, b) {
+  if (b._chained) return;
+  b._chained = true;
+  const alive = state.segments.filter((s) => s.alive && s.visible);
+  alive.sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y));
+  const links = [{ x: b.x, y: b.y }];
+  let fromX = b.x;
+  let fromY = b.y;
+  const used = {};
+  for (let n = 0; n < 4 && alive.length; n++) {
+    let best = null;
+    let bestD = n === 0 ? 420 : 120;
+    for (let i = 0; i < alive.length; i++) {
+      const s = alive[i];
+      if (used[s.index]) continue;
+      const d = Math.hypot(s.x - fromX, s.y - fromY);
+      if (d < bestD) {
+        bestD = d;
+        best = s;
+      }
+    }
+    if (!best) break;
+    used[best.index] = 1;
+    links.push({ x: best.x, y: best.y });
+    hurtSegment(state, best, b, b.tint || '#9ad7ff');
+    fromX = best.x;
+    fromY = best.y;
   }
+  b.links = links;
+  state.hitFx.push({ x: b.x, y: b.y - 40, life: 0.28, r: 12, color: b.tint || '#9ad7ff', links });
+}
 
-  if (state.segments.every((s) => !s.alive)) {
-    state.won = true;
-    return;
+function explodeAoe(state, b) {
+  const r = b.aoeR || 48;
+  state.hitFx.push({ x: b.x, y: b.y, life: 0.38, r: r * 0.45, color: b.tint || '#e67e22' });
+  state.segments.forEach((s) => {
+    if (!s.alive || !s.visible) return;
+    if (Math.hypot(b.x - s.x, b.y - s.y) <= r + SEGMENT_RADIUS) {
+      hurtSegment(state, s, b, b.tint || '#ff9800');
+    }
+  });
+  const shards = b.fragments | 0;
+  if (shards > 0 && !b._sharded) {
+    b._sharded = true;
+    for (let i = 0; i < shards; i++) {
+      const ang = -Math.PI / 2 + (i - (shards - 1) / 2) * 0.7;
+      const spd = 180;
+      state.bullets.push({
+        x: b.x,
+        y: b.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        weaponId: b.weaponId,
+        bulletId: '62',
+        attackres: 'bullet_liuxingSuiPian',
+        skilllogic: b.skilllogic,
+        dmg: Math.max(1, (b.dmg || 0) * 0.5),
+        isCrit: false,
+        life: 0.9,
+        angle: ang,
+        pierce: 0,
+        scale: 0.7,
+        kind: 'spin',
+        anim: 'spin',
+        spin: 0,
+        spinSpeed: 12,
+        age: 0,
+        hitIds: {},
+        tint: '#ffb347',
+      });
+    }
   }
+}
 
-  if (head && head.y >= state.playerY - SEGMENT_RADIUS * 2) {
-    state.lost = true;
+function onSegmentKilled(state, s) {
+  if (!s || s._killHandled) return;
+  if (s.hp > 0) return;
+  s._killHandled = true;
+  s.alive = false;
+  s.visible = false;
+  state.kills++;
+  const wave = activeWave(state);
+  if (wave) {
+    retreatFrontToAlive(wave, s);
+    layoutWaveSegments(wave, state);
+  }
+  let opened = false;
+  if (s.boxType) {
+    opened = openSegmentBox(state, s.boxType);
+    pushFloat(state, s.x, s.y - 24, s.boxType === 3 ? '武器箱!' : '宝箱!', '#ffd54f');
+  }
+  if (!opened) {
+    state.killsSinceBuff++;
+    maybeOfferWords(state);
+  }
+  if (state.segments.every((seg) => !seg.alive)) {
+    advanceWaveOrWin(state);
   }
 }
 
@@ -311,7 +957,12 @@ function revive(state) {
   if (state.revivesLeft <= 0) return false;
   state.revivesLeft--;
   state.lost = false;
-  state.moveY -= Math.min(parseFloat(state.level.dragonbackdis) || 800, 900);
+  const wave = activeWave(state);
+  if (wave) {
+    const back = Config.parseCsvNums((state.level && state.level.dragonbackdis) || '800');
+    const push = back[state.waveIndex] || back[0] || 800;
+    wave.headDist = Math.max(0, wave.headDist - Math.min(push, wave.pathLen * 0.35));
+  }
   return true;
 }
 
@@ -326,7 +977,12 @@ module.exports = {
   applyWordBuff,
   applyAllWordBuffs,
   refreshWordPick,
+  applyWeaponPick,
+  openSegmentBox,
   getProgress,
+  getAliveHp,
   finishRewards,
   SEGMENT_RADIUS,
+  PLAYER_Y_RATIO,
+  FENCE_Y_RATIO,
 };

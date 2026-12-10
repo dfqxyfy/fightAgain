@@ -1,0 +1,21 @@
+[
+  1,
+  0,
+  0,
+  [["cc.JsonAsset", ["_name", "json"], 1]],
+  [[0, 0, 1, 3]],
+  [
+    [
+      0,
+      "ADConfig",
+      {
+        "ADUnitId": ["adunit-53ac46accf2d0c2d"]
+      }
+    ]
+  ],
+  0,
+  0,
+  [],
+  [],
+  []
+]

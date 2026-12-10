@@ -1,0 +1,7 @@
+{
+    "header":["id","limitLevel","startTime","fightEndTime","shopEndTime","rechargeEndTime","raidRewardCounts","raidNeedProp","raidSaoDangNeedProp","raidFreeCount","propCount","raidMaxCount","raidDess"],
+    "rows":{
+        "1":["1","5","1760889600000","1762271999000","1762358399000","1762271999000","100,120,150","1003,5","1010,1","0","3","13","可获得万圣节糖果"]
+    },
+    "cname":"wsjcontrol"
+}

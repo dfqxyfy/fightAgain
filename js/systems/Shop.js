@@ -97,6 +97,20 @@ function slotCost(slot) {
   }));
 }
 
+function resolveGrantCount(slot) {
+  let count = slot.count;
+  // 动态金币：todayShop.goldxiyoudu + dragonconfig.baseGoldNum
+  if (
+    slot.propId === Config.PROP.GOLD &&
+    Config.isOpenGoldChange() &&
+    slot.row &&
+    slot.row.goldxiyoudu
+  ) {
+    count = Config.getDynamicGold(PlayerData.getPlayerLevel(), slot.row.goldxiyoudu);
+  }
+  return count;
+}
+
 function buySlot(index) {
   const shop = ensureShop();
   const slot = shop.slots[index];
@@ -107,7 +121,7 @@ function buySlot(index) {
   if (slot.type === 3) {
     const cost = slotCost(slot);
     if (cost.length && !PlayerData.pay(cost)) return { ok: false, msg: '钻石不足' };
-    PlayerData.addProp(slot.propId, slot.count);
+    PlayerData.addProp(slot.propId, resolveGrantCount(slot));
     shop.buys[index] = bought + 1;
     PlayerData.setShopState(shop);
     return { ok: true };
@@ -117,7 +131,7 @@ function buySlot(index) {
   if (cost.length) {
     if (!PlayerData.pay(cost)) return { ok: false, msg: '货币不足' };
   }
-  PlayerData.addProp(slot.propId, slot.count);
+  PlayerData.addProp(slot.propId, resolveGrantCount(slot));
   shop.buys[index] = bought + 1;
   PlayerData.setShopState(shop);
   return { ok: true };
@@ -130,7 +144,7 @@ function adClaimSlot(index) {
   const claims = shop.adClaims[index] || 0;
   if (claims >= slot.adCount) return { ok: false, msg: '次数用尽' };
   shop.adClaims[index] = claims + 1;
-  PlayerData.addProp(slot.propId, slot.count);
+  PlayerData.addProp(slot.propId, resolveGrantCount(slot));
   PlayerData.setShopState(shop);
   return { ok: true, msg: '观看广告成功(模拟)' };
 }

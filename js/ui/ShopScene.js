@@ -6,8 +6,8 @@ const PlayerData = require('../core/PlayerData.js');
 const Audio = require('../core/Audio.js');
 
 function create(w, h) {
-  const top = 56;
-  const bottom = 58;
+  const top = Math.round((96 * w) / 750);
+  const bottom = Math.round((110 * w) / 750);
   const scene = {
     w,
     h,
@@ -33,7 +33,7 @@ function layout(scene) {
     y += rowH;
   });
   scene.refreshBtn = { x: scene.w - 118, y: scene.contentY + 6, w: 104, h: 36, kind: 'refresh' };
-  scene.listH = shop.slots.length * rowH + 80;
+  scene.listH = shop.slots.length * rowH + 280;
 }
 
 function showToast(scene, msg) {
@@ -74,6 +74,24 @@ function render(ctx, scene) {
     y += rowH;
   });
 
+  // 开箱区（对齐 shopBoxLevel / UI_OpenBox）
+  const box = PlayerData.getShopBoxState();
+  const boxY = y + 12;
+  UI.fillPanel(ctx, 12, boxY, scene.w - 24, 120, 'diban_1');
+  Assets.drawImage(ctx, 'baoxiang_1', 24, boxY + 20, 56, 56);
+  UI.drawOutlinedText(ctx, `宝箱 Lv.${box.level}`, 96, boxY + 24, 15, '#fff566');
+  const needExp = box.row ? parseInt(box.row.exp, 10) || 300 : 300;
+  UI.drawOutlinedText(ctx, `经验 ${box.exp}/${needExp}`, 96, boxY + 46, 12, UI.COLORS.muted);
+  const prices = Config.getShopBoxPrices();
+  const goldHint = box.row ? parseInt(box.row.moneyCount, 10) || 0 : 0;
+  const bigGold = box.row ? parseInt(box.row.bigMoneyCount, 10) || 0 : 0;
+  UI.drawOutlinedText(ctx, `金币 ${goldHint}/${bigGold}`, 96, boxY + 66, 11, UI.COLORS.gold);
+  scene.boxSmallBtn = { x: scene.w - 220, y: boxY + 78, w: 96, h: 34, kind: 'boxSmall' };
+  scene.boxBigBtn = { x: scene.w - 112, y: boxY + 78, w: 96, h: 34, kind: 'boxBig' };
+  UI.drawButton(ctx, scene.boxSmallBtn, `开箱 ${prices.pt}`, { size: 11 });
+  UI.drawButton(ctx, scene.boxBigBtn, `高级 ${prices.gj}`, { size: 11, variant: 'blue' });
+  y = boxY + 132;
+
   const packs = Shop.getGoldPacks();
   UI.drawOutlinedText(ctx, '— 金币礼包 —', scene.w / 2, y + 18, 14, UI.COLORS.muted, 'center');
   packs.forEach((p, i) => {
@@ -99,6 +117,20 @@ function onTouch(scene, x, y) {
     Audio.playClick();
     Shop.refreshShop(true);
     showToast(scene, '商店已刷新');
+    return true;
+  }
+  if (scene.boxSmallBtn && UI.hitTest(scene.boxSmallBtn, x, y)) {
+    Audio.playClick();
+    const r = PlayerData.openShopBox(false);
+    showToast(scene, r.msg || (r.ok ? '开箱成功' : '失败'));
+    if (r.ok) Audio.playUpgrade();
+    return true;
+  }
+  if (scene.boxBigBtn && UI.hitTest(scene.boxBigBtn, x, y)) {
+    Audio.playClick();
+    const r = PlayerData.openShopBox(true);
+    showToast(scene, r.msg || (r.ok ? '开箱成功' : '失败'));
+    if (r.ok) Audio.playUpgrade();
     return true;
   }
   const shop = Shop.ensureShop();

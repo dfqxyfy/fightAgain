@@ -1,0 +1,911 @@
+[
+  1,
+  [
+    "dbs6TaUsxOfJ+lozqA+dFf",
+    "30nPB7fVVPQJ+3geLXG8lk@6c48a",
+    "e8lVINx4pMzKai3WFxokds@f9941",
+    "a5JT7L5e5J3ZPdSFgXrOKl@f9941",
+    "f5fGS680RE9rtTvggCGZ76@f9941",
+    "f0dz556SxN/Zkxa4sBtz2f@f9941",
+    "30nPB7fVVPQJ+3geLXG8lk@f9941",
+    "a5JT7L5e5J3ZPdSFgXrOKl@6c48a",
+    "e8lVINx4pMzKai3WFxokds@6c48a",
+    "f0dz556SxN/Zkxa4sBtz2f@6c48a",
+    "f5fGS680RE9rtTvggCGZ76@6c48a"
+  ],
+  [
+    "node",
+    "_textureSource",
+    "_spriteFrame",
+    "_font",
+    "_parent",
+    "root",
+    "richTextContent",
+    "auto_ui",
+    "data",
+    "_userDefinedFont"
+  ],
+  [
+    "cc.SpriteFrame",
+    [
+      "cc.Node",
+      [
+        "_name",
+        "_layer",
+        "_active",
+        "_components",
+        "_prefab",
+        "_lpos",
+        "_children",
+        "_parent"
+      ],
+      0,
+      12,
+      4,
+      5,
+      2,
+      1
+    ],
+    [
+      "cc.Node",
+      [
+        "_name",
+        "_layer",
+        "_components",
+        "_prefab",
+        "_children",
+        "_lpos",
+        "_parent"
+      ],
+      1,
+      9,
+      4,
+      2,
+      5,
+      1
+    ],
+    [
+      "cc.Label",
+      [
+        "_string",
+        "_actualFontSize",
+        "_isSystemFontUsed",
+        "_enableOutline",
+        "_outlineWidth",
+        "_enableShadow",
+        "_fontSize",
+        "_overflow",
+        "_lineHeight",
+        "node",
+        "__prefab",
+        "_shadowOffset"
+      ],
+      -6,
+      1,
+      4,
+      5
+    ],
+    [
+      "cc.UITransform",
+      ["node", "__prefab", "_contentSize", "_anchorPoint"],
+      3,
+      1,
+      4,
+      5,
+      5
+    ],
+    ["cc.Prefab", ["_name"], 2],
+    ["cc.CompPrefabInfo", ["fileId"], 2],
+    [
+      "cc.Widget",
+      ["_alignFlags", "_originalWidth", "_originalHeight", "node", "__prefab"],
+      0,
+      1,
+      4
+    ],
+    [
+      "ba2aduExOxJBohiV8TkVfFD",
+      ["node", "__prefab", "auto_ui", "richTextContent"],
+      3,
+      1,
+      4,
+      1,
+      1
+    ],
+    [
+      "cc.PrefabInfo",
+      [
+        "fileId",
+        "instance",
+        "targetOverrides",
+        "nestedPrefabInstanceRoots",
+        "root",
+        "asset"
+      ],
+      -1,
+      1,
+      1
+    ],
+    [
+      "cc.Sprite",
+      ["_type", "_sizeMode", "node", "__prefab", "_spriteFrame"],
+      1,
+      1,
+      4,
+      6
+    ],
+    ["6a5edWLaf1PZIO/TvmvDpYD", ["node", "__prefab"], 3, 1, 4],
+    [
+      "cc.Layout",
+      ["_resizeMode", "_layoutType", "_spacingX", "node", "__prefab"],
+      0,
+      1,
+      4
+    ],
+    [
+      "cc.RichText",
+      [
+        "_horizontalAlign",
+        "_fontSize",
+        "_maxWidth",
+        "_isSystemFontUsed",
+        "node",
+        "__prefab"
+      ],
+      -1,
+      1,
+      4
+    ],
+    ["cc.Button", ["node", "__prefab"], 3, 1, 4],
+    [
+      "ed0d1EuW+BNx4E2lysbs33Z",
+      [
+        "node",
+        "__prefab",
+        "txt_title",
+        "txt_desc",
+        "btn_cancel",
+        "cancelLabel",
+        "btn_confirm",
+        "confirmLabel"
+      ],
+      3,
+      1,
+      4,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  ],
+  [
+    [6, 0, 2],
+    [9, 0, 1, 2, 3, 4, 5, 5],
+    [4, 0, 1, 2, 1],
+    [10, 0, 1, 2, 3, 4, 3],
+    [1, 0, 1, 7, 3, 4, 5, 3],
+    [1, 0, 6, 3, 4, 5, 2],
+    [2, 0, 1, 6, 2, 3, 5, 3],
+    [7, 0, 1, 2, 3, 4, 4],
+    [11, 0, 1, 1],
+    [3, 0, 1, 6, 8, 2, 3, 4, 5, 9, 10, 11, 9],
+    [14, 0, 1, 1],
+    [5, 0, 2],
+    [1, 0, 1, 6, 3, 4, 3],
+    [1, 0, 2, 1, 7, 3, 4, 5, 4],
+    [2, 0, 1, 4, 2, 3, 5, 3],
+    [2, 0, 6, 4, 2, 3, 5, 2],
+    [2, 0, 6, 4, 2, 3, 2],
+    [4, 0, 1, 2, 3, 1],
+    [8, 0, 1, 2, 3, 1],
+    [12, 0, 1, 2, 3, 4, 4],
+    [3, 0, 1, 2, 3, 4, 5, 9, 10, 11, 7],
+    [3, 0, 1, 6, 7, 2, 3, 4, 9, 10, 11, 8],
+    [13, 0, 1, 2, 3, 4, 5, 5],
+    [15, 0, 1, 2, 3, 4, 5, 6, 7, 1]
+  ],
+  [
+    [
+      [
+        {
+          "name": "diban_0",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 130,
+            "height": 85
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 130,
+            "height": 85
+          },
+          "rotated": false,
+          "capInsets": [25, 0, 23, 27],
+          "vertices": {
+            "rawPosition": [
+              -65,
+              -42.5,
+              0,
+              65,
+              -42.5,
+              0,
+              -65,
+              42.5,
+              0,
+              65,
+              42.5,
+              0
+            ],
+            "indexes": [0, 1, 2, 2, 1, 3],
+            "uv": [0, 85, 130, 85, 0, 0, 130, 0],
+            "nuv": [0, 0, 1, 0, 0, 1, 1, 1],
+            "minPos": {
+              "x": -65,
+              "y": -42.5,
+              "z": 0
+            },
+            "maxPos": {
+              "x": 65,
+              "y": 42.5,
+              "z": 0
+            }
+          },
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [1],
+      [1]
+    ],
+    [
+      [
+        [11, "UI_Dialog"],
+        [
+          12,
+          "UI_Dialog",
+          33554432,
+          [-8],
+          [
+            [
+              [2, -2, [0, "ecH9HnBSNCm4EItDftdzzq"], [5, 750, 1334]],
+              [7, 45, 100, 100, -3, [0, "0dLR77aV9Mmo1hAeiepOWl"]],
+              [18, -6, [0, "4f9jauYXlA2JZScdl3UPEX"], -5, -4],
+              -7
+            ],
+            4,
+            4,
+            4,
+            1
+          ],
+          [1, "88TA8YG/hNoIAR8oaq8ANw", null, null, null, -1, 0]
+        ],
+        [
+          14,
+          "sprite",
+          33554432,
+          [-11, -12, -13, -14, -15, -16],
+          [
+            [2, -9, [0, "87otkKRHdAWor9goZFFyot"], [5, 652, 564.602]],
+            [3, 1, 0, -10, [0, "a6XT+qxrxCXbPWv5uK65SV"], 4]
+          ],
+          [1, "b3ou/QZq5JdYAvRJ8/jVAl", null, null, null, 1, 0],
+          [1, 0, 42.40449999999994, 0]
+        ],
+        [
+          5,
+          "Button@btn_cancel",
+          [-21],
+          [
+            [
+              [2, -17, [0, "530O3OvQxGU7hak8VIb7+j"], [5, 273, 108]],
+              -18,
+              [8, -19, [0, "36KWN59CxGILU/+vqiyL5H"]],
+              [3, 1, 0, -20, [0, "fcNirrW0FMza1dmM+6V71H"], 2]
+            ],
+            4,
+            1,
+            4,
+            4
+          ],
+          [1, "40Db/fjR1BGapTaoSRU6qz", null, null, null, 1, 0],
+          [1, -161.5, 0, 0]
+        ],
+        [
+          5,
+          "Button@btn_confirm",
+          [-26],
+          [
+            [
+              [2, -22, [0, "4eXXdDYnhGBY6ktZgvKhj4"], [5, 273, 108]],
+              -23,
+              [8, -24, [0, "0bYrqKjFZCToXExViJvGJ1"]],
+              [3, 1, 0, -25, [0, "7fgSQFyJxFqIAT/5XRTm/i"], 3]
+            ],
+            4,
+            1,
+            4,
+            4
+          ],
+          [1, "3aW1s0iQZBlazLVvqFk/bo", null, null, null, 1, 0],
+          [1, 161.5, 0, 0]
+        ],
+        [
+          15,
+          "layout",
+          2,
+          [3, 4],
+          [
+            [2, -27, [0, "c4WXWZsT1JGaT1BwAvOXtI"], [5, 596, 100]],
+            [19, 1, 1, 50, -28, [0, "edXxvgBolBL4Kr+ZmXe9IZ"]]
+          ],
+          [1, "04ZKuYpD9G7aGr11YoOpKz", null, null, null, 1, 0],
+          [1, 0, -189.01, 0]
+        ],
+        [
+          16,
+          "root",
+          1,
+          [2],
+          [
+            [2, -29, [0, "e3Lex9UexOzq5qCDYKbezb"], [5, 750, 1334]],
+            [7, 45, 100, 100, -30, [0, "257T5D8/JLmoPm2XRXwj+E"]]
+          ],
+          [1, "886QHsTFZH9LVHmt2cd/mh", null, null, null, 1, 0]
+        ],
+        [
+          6,
+          "diban_1",
+          33554432,
+          2,
+          [
+            [2, -31, [0, "afdclGzLhLq4Cm4ysGU7Rx"], [5, 652, 88]],
+            [3, 1, 0, -32, [0, "e9iUKCvfxKOLlPOI/CfWML"], 0]
+          ],
+          [1, "7b7JjwqshAy7Wlg1r9gPjK", null, null, null, 1, 0],
+          [1, 0, 293.601, 0]
+        ],
+        [
+          6,
+          "di_2",
+          33554432,
+          2,
+          [
+            [
+              2,
+              -33,
+              [0, "caMX4YkB1PB6yg3O47SGid"],
+              [5, 605, 346.73699999999997]
+            ],
+            [3, 1, 0, -34, [0, "74IrGpa0lJlojwFA0QvB3S"], 1]
+          ],
+          [1, "69AIkrSLBO0bsc9dNacbZb", null, null, null, 1, 0],
+          [1, 0, 76.2325, 0]
+        ],
+        [
+          4,
+          "Label@txt_title",
+          33554432,
+          2,
+          [[[2, -35, [0, "45U+D254tGbqTuw+p00Ta3"], [5, 166, 56.4]], -36], 4, 1],
+          [1, "d6MUiDvbFHqa4regHucpyu", null, null, null, 1, 0],
+          [1, 0, 290.70949999999993, 0]
+        ],
+        [
+          4,
+          "Label@txt_desc",
+          33554432,
+          2,
+          [[[2, -37, [0, "96171mIPxFx4ck+HZJTyMV"], [5, 500, 56.4]], -38], 4, 1],
+          [1, "dfAwvofjNCNrgmAwhR0f10", null, null, null, 1, 0],
+          [1, 0, 155.115, 0]
+        ],
+        [
+          13,
+          "RichText",
+          false,
+          33554432,
+          2,
+          [
+            [
+              [
+                17,
+                -39,
+                [0, "83O8+CbUlFsJLj6B9jriiA"],
+                [5, 500, 50.4],
+                [0, 0.5, 1]
+              ],
+              -40
+            ],
+            4,
+            1
+          ],
+          [1, "b9CKLF63RIUYAxJlcrJbL1", null, null, null, 1, 0],
+          [1, 0, 174.82, 0]
+        ],
+        [
+          4,
+          "Label@cancelLabel",
+          33554432,
+          3,
+          [[[2, -41, [0, "deIxERWFdF7aBTgTf19NzG"], [5, 94, 61.44]], -42], 4, 1],
+          [1, "a8iXFwaw1Ea4Vy3DRy8eR3", null, null, null, 1, 0],
+          [1, 4.283999999999992, 3, 0]
+        ],
+        [
+          4,
+          "Label@confirmLabel",
+          33554432,
+          4,
+          [[[2, -43, [0, "2euLKYo+ZOIKqIkK7/NVTU"], [5, 94, 61.44]], -44], 4, 1],
+          [1, "51bIUYZ8BEdJQkVsEEqs7W", null, null, null, 1, 0],
+          [1, 4.283999999999992, 3, 0]
+        ],
+        [
+          20,
+          "购买体力",
+          40,
+          false,
+          true,
+          3,
+          true,
+          9,
+          [0, "45GtXGqFdIT4RfDQZIgZd6"],
+          [0, 0, -6]
+        ],
+        [
+          21,
+          "购买体力",
+          30,
+          30,
+          3,
+          false,
+          true,
+          3,
+          10,
+          [0, "36gt1XGMxDArzgwiRiCvkd"],
+          [0, 0, -6]
+        ],
+        [22, 1, 30, 500, false, 11, [0, "53gfze2lZFfIMebGwZZQHp"]],
+        [
+          9,
+          "取消",
+          44,
+          44,
+          44,
+          false,
+          true,
+          3,
+          true,
+          12,
+          [0, "95gklgiihGbYGygPBQJMwV"],
+          [0, 0, -6]
+        ],
+        [10, 3, [0, "a3A4s5YaZLdYgoS6tK+m2R"]],
+        [
+          9,
+          "确认",
+          44,
+          44,
+          44,
+          false,
+          true,
+          3,
+          true,
+          13,
+          [0, "16Q2zSfz9E1oCcS691DgQ3"],
+          [0, 0, -6]
+        ],
+        [10, 4, [0, "64u1Yn8gpAPYWJQoScSid+"]],
+        [23, 1, [0, "50bDE1YsdA4JIkQzxWY4Mk"], 14, 15, 18, 17, 20, 19]
+      ],
+      0,
+      [
+        0,
+        5,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        6,
+        16,
+        0,
+        7,
+        21,
+        0,
+        0,
+        1,
+        0,
+        -4,
+        21,
+        0,
+        -1,
+        6,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        -1,
+        7,
+        0,
+        -2,
+        8,
+        0,
+        -3,
+        9,
+        0,
+        -4,
+        10,
+        0,
+        -5,
+        11,
+        0,
+        -6,
+        5,
+        0,
+        0,
+        3,
+        0,
+        -2,
+        18,
+        0,
+        0,
+        3,
+        0,
+        0,
+        3,
+        0,
+        -1,
+        12,
+        0,
+        0,
+        4,
+        0,
+        -2,
+        20,
+        0,
+        0,
+        4,
+        0,
+        0,
+        4,
+        0,
+        -1,
+        13,
+        0,
+        0,
+        5,
+        0,
+        0,
+        5,
+        0,
+        0,
+        6,
+        0,
+        0,
+        6,
+        0,
+        0,
+        7,
+        0,
+        0,
+        7,
+        0,
+        0,
+        8,
+        0,
+        0,
+        8,
+        0,
+        0,
+        9,
+        0,
+        -2,
+        14,
+        0,
+        0,
+        10,
+        0,
+        -2,
+        15,
+        0,
+        0,
+        11,
+        0,
+        -2,
+        16,
+        0,
+        0,
+        12,
+        0,
+        -2,
+        17,
+        0,
+        0,
+        13,
+        0,
+        -2,
+        19,
+        0,
+        8,
+        1,
+        2,
+        4,
+        6,
+        3,
+        4,
+        5,
+        4,
+        4,
+        5,
+        44
+      ],
+      [0, 0, 0, 0, 0, 14, 15, 16, 16, 17, 19],
+      [2, 2, 2, 2, 2, 3, 3, 3, 9, 3, 3],
+      [2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0]
+    ],
+    [
+      [
+        {
+          "name": "di_2",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 195,
+            "height": 193
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 195,
+            "height": 193
+          },
+          "rotated": false,
+          "capInsets": [44, 54, 59, 72],
+          "vertices": {
+            "rawPosition": [
+              -97.5,
+              -96.5,
+              0,
+              97.5,
+              -96.5,
+              0,
+              -97.5,
+              96.5,
+              0,
+              97.5,
+              96.5,
+              0
+            ],
+            "indexes": [0, 1, 2, 2, 1, 3],
+            "uv": [0, 193, 195, 193, 0, 0, 195, 0],
+            "nuv": [0, 0, 1, 0, 0, 1, 1, 1],
+            "minPos": {
+              "x": -97.5,
+              "y": -96.5,
+              "z": 0
+            },
+            "maxPos": {
+              "x": 97.5,
+              "y": 96.5,
+              "z": 0
+            }
+          },
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [1],
+      [7]
+    ],
+    [
+      [
+        {
+          "name": "diban_1",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 129,
+            "height": 88
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 129,
+            "height": 88
+          },
+          "rotated": false,
+          "capInsets": [31, 30, 28, 10],
+          "vertices": {
+            "rawPosition": [
+              -64.5,
+              -44,
+              0,
+              64.5,
+              -44,
+              0,
+              -64.5,
+              44,
+              0,
+              64.5,
+              44,
+              0
+            ],
+            "indexes": [0, 1, 2, 2, 1, 3],
+            "uv": [0, 88, 129, 88, 0, 0, 129, 0],
+            "nuv": [0, 0, 1, 0, 0, 1, 1, 1],
+            "minPos": {
+              "x": -64.5,
+              "y": -44,
+              "z": 0
+            },
+            "maxPos": {
+              "x": 64.5,
+              "y": 44,
+              "z": 0
+            }
+          },
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [1],
+      [8]
+    ],
+    [
+      [
+        {
+          "name": "button_blue",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 106,
+            "height": 108
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 106,
+            "height": 108
+          },
+          "rotated": false,
+          "capInsets": [20, 18, 16, 24],
+          "vertices": {
+            "rawPosition": [-53, -54, 0, 53, -54, 0, -53, 54, 0, 53, 54, 0],
+            "indexes": [0, 1, 2, 2, 1, 3],
+            "uv": [0, 108, 106, 108, 0, 0, 106, 0],
+            "nuv": [0, 0, 1, 0, 0, 1, 1, 1],
+            "minPos": {
+              "x": -53,
+              "y": -54,
+              "z": 0
+            },
+            "maxPos": {
+              "x": 53,
+              "y": 54,
+              "z": 0
+            }
+          },
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [1],
+      [9]
+    ],
+    [
+      [
+        {
+          "name": "button_green",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 107,
+            "height": 108
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 107,
+            "height": 108
+          },
+          "rotated": false,
+          "capInsets": [20, 18, 16, 24],
+          "vertices": {
+            "rawPosition": [
+              -53.5,
+              -54,
+              0,
+              53.5,
+              -54,
+              0,
+              -53.5,
+              54,
+              0,
+              53.5,
+              54,
+              0
+            ],
+            "indexes": [0, 1, 2, 2, 1, 3],
+            "uv": [0, 108, 107, 108, 0, 0, 107, 0],
+            "nuv": [0, 0, 1, 0, 0, 1, 1, 1],
+            "minPos": {
+              "x": -53.5,
+              "y": -54,
+              "z": 0
+            },
+            "maxPos": {
+              "x": 53.5,
+              "y": 54,
+              "z": 0
+            }
+          },
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [0],
+      0,
+      [0],
+      [1],
+      [10]
+    ]
+  ]
+]

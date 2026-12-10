@@ -97,6 +97,10 @@ const CRITICAL_KEYS = [
   'baoxiang_1',
   'baoxiang_2',
   'zhujue_01',
+  'hall_bear',
+  'cartoon_dragon_head',
+  'cartoon_longtou',
+  'xiaoxiong',
   'skill_0001',
   'skill_1002',
   'res/word/di_1',
@@ -108,6 +112,9 @@ const CRITICAL_KEYS = [
   'res/word/biao_3',
   'res/word/biao_4',
   'res/word/biao_5',
+  'wall_1',
+  'baoxiang_1',
+  'wuqi_1',
   'Click',
   'dt_bgm',
   'fight_bgm',
@@ -267,7 +274,7 @@ function boot() {
   initCanvas();
   bindInput();
   loadGameFont();
-  Audio.setMuted(false);
+  Audio.setMuted(!!PlayerData.getSettings().muted);
   Assets.preload(CRITICAL_KEYS, () => {
     booted = true;
     Audio.playBgmHall();

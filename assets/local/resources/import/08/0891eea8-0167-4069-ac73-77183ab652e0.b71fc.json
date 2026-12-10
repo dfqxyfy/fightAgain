@@ -1,0 +1,27 @@
+[
+  1,
+  0,
+  0,
+  [["cc.JsonAsset", ["_name", "json"], 1]],
+  [[0, 0, 1, 3]],
+  [
+    [
+      0,
+      "GravityConfig",
+      {
+        "enabled": true,
+        "accessToken": "YXEfVwMG2nAc304ir8BdpelbIoujeFJt",
+        "appLaunch": true,
+        "appShow": true,
+        "appHide": true,
+        "name": "ge",
+        "debugMode": "none"
+      }
+    ]
+  ],
+  0,
+  0,
+  [],
+  [],
+  []
+]

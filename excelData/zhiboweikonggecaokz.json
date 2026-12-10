@@ -1,0 +1,7 @@
+{
+    "header":["id","Role","Atk","speed","speedmax","Rolemax","RoleHp","guaiatk"],
+    "rows":{
+        "1":["1","1","1","0.3","0.02","20","100","5"]
+    },
+    "cname":"zhiboweikonggecaokz"
+}

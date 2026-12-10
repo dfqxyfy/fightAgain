@@ -1,0 +1,7 @@
+{
+    "header":["id","playerHp","playerHp2","summon","Dropprobability","Rareprobability"],
+    "rows":{
+        "1":["1","100","1000","3","5","15"]
+    },
+    "cname":"zhibohecheng"
+}

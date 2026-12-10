@@ -1,0 +1,343 @@
+[
+  1,
+  [
+    "dbs6TaUsxOfJ+lozqA+dFf",
+    "f49+5QE2ZIc4iAHC4wQ15W",
+    "87sNcww/9C+YxWo5O81gaP@f9941",
+    "87sNcww/9C+YxWo5O81gaP@6c48a"
+  ],
+  [
+    "node",
+    "_font",
+    "root",
+    "bg",
+    "anm_toast",
+    "richTxt_toast",
+    "txt_toast",
+    "data",
+    "_spriteFrame",
+    "_userDefinedFont",
+    "_defaultClip",
+    "_textureSource"
+  ],
+  [
+    [
+      "cc.Node",
+      ["_name", "_active", "_components", "_prefab", "_parent", "_children"],
+      1,
+      12,
+      4,
+      1,
+      2
+    ],
+    "cc.SpriteFrame",
+    ["cc.Prefab", ["_name"], 2],
+    [
+      "cc.Node",
+      ["_name", "_parent", "_children", "_components", "_prefab"],
+      2,
+      1,
+      2,
+      9,
+      4
+    ],
+    [
+      "c3c55KalMBN8Krap9o6njNP",
+      ["node", "__prefab", "txt_toast", "richTxt_toast", "anm_toast", "bg"],
+      3,
+      1,
+      4,
+      1,
+      1,
+      1,
+      1
+    ],
+    ["cc.CompPrefabInfo", ["fileId"], 2],
+    ["cc.UIOpacity", ["node", "__prefab"], 3, 1, 4],
+    ["cc.UITransform", ["node", "__prefab", "_contentSize"], 3, 1, 4, 5],
+    [
+      "cc.PrefabInfo",
+      [
+        "fileId",
+        "instance",
+        "targetOverrides",
+        "nestedPrefabInstanceRoots",
+        "root",
+        "asset"
+      ],
+      -1,
+      1,
+      1
+    ],
+    [
+      "cc.Sprite",
+      ["_type", "_sizeMode", "node", "__prefab", "_spriteFrame"],
+      1,
+      1,
+      4,
+      6
+    ],
+    [
+      "cc.Layout",
+      [
+        "_resizeMode",
+        "_layoutType",
+        "_paddingLeft",
+        "_paddingRight",
+        "node",
+        "__prefab"
+      ],
+      -1,
+      1,
+      4
+    ],
+    [
+      "cc.Label",
+      [
+        "_string",
+        "_actualFontSize",
+        "_fontSize",
+        "_isSystemFontUsed",
+        "_enableOutline",
+        "node",
+        "__prefab"
+      ],
+      -2,
+      1,
+      4
+    ],
+    [
+      "cc.RichText",
+      [
+        "_lineHeight",
+        "_string",
+        "_horizontalAlign",
+        "_verticalAlign",
+        "_fontSize",
+        "_isSystemFontUsed",
+        "node",
+        "__prefab"
+      ],
+      -3,
+      1,
+      4
+    ],
+    ["cc.Animation", ["node", "__prefab", "_clips"], 3, 1, 4, 3],
+    ["cc.TTFFont", ["_name", "_native"], 1]
+  ],
+  [
+    [5, 0, 2],
+    [7, 0, 1, 2, 1],
+    [8, 0, 1, 2, 3, 4, 5, 5],
+    [2, 0, 2],
+    [0, 0, 5, 2, 3, 2],
+    [0, 0, 1, 4, 2, 3, 3],
+    [0, 0, 4, 2, 3, 2],
+    [3, 0, 1, 2, 3, 4, 2],
+    [4, 0, 1, 2, 3, 4, 5, 1],
+    [6, 0, 1, 1],
+    [9, 0, 1, 2, 3, 4, 3],
+    [10, 0, 1, 2, 3, 4, 5, 5],
+    [11, 0, 1, 2, 3, 4, 5, 6, 6],
+    [12, 0, 1, 2, 3, 4, 5, 6, 7, 7],
+    [13, 0, 1, 2, 1],
+    [14, 0, 1, 3]
+  ],
+  [
+    [
+      [
+        [3, "UI_Toast"],
+        [
+          4,
+          "UI_Toast",
+          [-10],
+          [
+            [
+              [8, -6, [0, "7emHaJx2RCOr48jM/3HfFG"], -5, -4, -3, -2],
+              -7,
+              [9, -8, [0, "ea49U4YVpNv6t/iKMMVAHY"]],
+              [1, -9, [0, "694p/JimhIeZkhEUeuvYLa"], [5, 384, 45]]
+            ],
+            4,
+            1,
+            4,
+            4
+          ],
+          [2, "2e5Eifh91HH6yZzm5zb/NT", null, null, null, -1, 0]
+        ],
+        [
+          7,
+          "SpriteSplash",
+          1,
+          [-14, -15],
+          [
+            [1, -11, [0, "31+bgO81lLgqj1M0bIr+B8"], [5, 485.9375, 76]],
+            [10, 1, 0, -12, [0, "6eohquV75Kp4rltfs/qxHH"], 0],
+            [11, 1, 1, 30, 30, -13, [0, "ddyipjXkNO6rfKNgbeKRb2"]]
+          ],
+          [2, "3a+11dTfRI5rJdOjgRA8be", null, null, null, 1, 0]
+        ],
+        [
+          5,
+          "Label",
+          false,
+          2,
+          [[[1, -16, [0, "f0Aktz/rBKS7k6qLel+Bvc"], [5, 124, 54.4]], -17], 4, 1],
+          [2, "344acrSIJPyZBcIeGSMJCN", null, null, null, 1, 0]
+        ],
+        [
+          6,
+          "RichText",
+          2,
+          [
+            [[1, -18, [0, "44Pd8c0IVIxZ/m+CwKf86R"], [5, 425.9375, 37.8]], -19],
+            4,
+            1
+          ],
+          [2, "3cnffpguRHj4cYoK8UH6ac", null, null, null, 1, 0]
+        ],
+        [
+          12,
+          "暂未开放",
+          30,
+          30,
+          false,
+          true,
+          3,
+          [0, "35UOX2Cq9GyYLVnU8KBCuP"]
+        ],
+        [
+          13,
+          30,
+          "<outline color=#000000 width = 2 > <color=#8df94d >角色系统</color>需要通关 <color=#8df94d >第二章</color>解锁</outline >",
+          1,
+          1,
+          30,
+          false,
+          4,
+          [0, "3bqHXOO41EqpK1QfkBPP0T"]
+        ],
+        [14, 1, [0, "8203OWioBKt7VT+uyb0fY1"], [1]]
+      ],
+      0,
+      [
+        0,
+        2,
+        1,
+        0,
+        3,
+        2,
+        0,
+        4,
+        7,
+        0,
+        5,
+        6,
+        0,
+        6,
+        5,
+        0,
+        0,
+        1,
+        0,
+        -2,
+        7,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        -1,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        -1,
+        3,
+        0,
+        -2,
+        4,
+        0,
+        0,
+        3,
+        0,
+        -2,
+        5,
+        0,
+        0,
+        4,
+        0,
+        -2,
+        6,
+        0,
+        7,
+        1,
+        19
+      ],
+      [0, 0, 5, 6, 6, 7],
+      [8, -1, 1, 1, 9, 10],
+      [2, 1, 0, 0, 0, 1]
+    ],
+    [
+      [
+        {
+          "name": "toastDi",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 76
+          },
+          "offset": {
+            "x": 0,
+            "y": 0
+          },
+          "originalSize": {
+            "width": 100,
+            "height": 76
+          },
+          "rotated": false,
+          "capInsets": [35, 35, 35, 35],
+          "vertices": {
+            "rawPosition": [-50, -38, 0, 50, -38, 0, -50, 38, 0, 50, 38, 0],
+            "indexes": [0, 1, 2, 2, 1, 3],
+            "uv": [0, 76, 100, 76, 0, 0, 100, 0],
+            "nuv": [0, 0, 1, 0, 0, 1, 1, 1],
+            "minPos": {
+              "x": -50,
+              "y": -38,
+              "z": 0
+            },
+            "maxPos": {
+              "x": 50,
+              "y": 38,
+              "z": 0
+            }
+          },
+          "packable": true,
+          "pixelsToUnit": 100,
+          "pivot": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "meshType": 0
+        }
+      ],
+      [1],
+      0,
+      [0],
+      [11],
+      [3]
+    ],
+    [[[15, "gameNewFont", "gameNewFont.ttf"], -1], 0, 0, [], [], []]
+  ]
+]

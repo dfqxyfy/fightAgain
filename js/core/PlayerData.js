@@ -2,40 +2,72 @@ const Config = require('./Config.js');
 
 const SAVE_KEY = 'fightAgain_save';
 
-const defaultSave = () => ({
-  props: {
-    1001: 2000,
-    1002: 100,
-    1003: 30,
-    1004: 0,
-    1: 50,
-    1005: 5,
-    3001: 20,
-  },
-  upgradeLevels: { 1: 0, 2: 0, 3: 0 },
-  weapons: {
-    1: { level: 5, unlocked: true },
-  },
-  equipped: ['1'],
-  // level 5 药丸：addAtk 累加 20*5=100% → 与 weaponlevel 前 5 级一致
-  chapterMax: 1,
-  clears: {},
-  // 章节进度宝箱领取：`${chapter}_${diff}` -> [0/1,0/1,0/1]
-  chapterBoxes: {},
-  // 关卡砍段进度 levelInfo[chapter].levelpro[diff] = 已砍段数（对齐 GetLevelPro）
-  levelInfo: {},
-  // 每日扫荡：免费3 + 广告10（对齐 Module_Fighting）
-  dayKey: '',
-  saoDangCount: 0,
-  adSaoDangCount: 0,
-  staminaUpdatedAt: Date.now(),
-  collectibles: {},
-  shop: null,
-  freeShopRefresh: 0,
-});
+/** 对齐 FirstGift + 藏品默认 Lv.1；道具只发 levelUpReward(1) */
+function buildFirstGiftState() {
+  Config.init();
+  const props = {};
+  const weapons = {};
+  const equipped = [];
+  const collectibles = {};
+  const gift = Config.getLevelUpReward(1);
+  if (gift) {
+    Config.parseAwards(gift.propRewards || '').forEach((a) => {
+      props[a.propId] = (props[a.propId] || 0) + a.count;
+    });
+    String(gift.skillIds || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .forEach((id) => {
+        weapons[id] = { level: 0, unlocked: true };
+        if (equipped.length < Config.MAX_EQUIP_SLOTS) equipped.push(id);
+      });
+  }
+  props[Config.PROP.STAMINA] = Config.getConfigNum('maxPower', 30);
+  (Config.tables.collectibles || []).forEach((c) => {
+    collectibles[String(c.id)] = 1;
+  });
+  return { props, weapons, equipped, collectibles };
+}
 
-const FREE_SAO = 3;
-const AD_SAO = 10;
+const defaultSave = () => {
+  const gift = buildFirstGiftState();
+  return {
+    props: gift.props,
+    upgradeLevels: { 1: 0, 2: 0, 3: 0 },
+    weapons: gift.weapons,
+    equipped: gift.equipped.length ? gift.equipped : ['1'],
+    jinJie: 0,
+    firstGiftDone: true,
+    chapterMax: 1,
+    clears: {},
+    chapterBoxes: {},
+    levelInfo: {},
+    dayKey: '',
+    saoDangCount: 0,
+    adSaoDangCount: 0,
+    staminaUpdatedAt: Date.now(),
+    collectibles: gift.collectibles,
+    shop: null,
+    freeShopRefresh: 0,
+    // 挂机：boxSaveData + boxGetTimeIndex
+    hangBox: { level: 1, exp: 0, lastTs: Date.now(), timeIndex: 0 },
+    shopBox: { level: 1, exp: 0 },
+    settings: { muted: false },
+    signin: { claimedDays: [], lastClaimDay: '' },
+    tasks: { dayKey: '', progress: {}, claimed: [], points: 0 },
+    zhanLing: { point: 0, claimed: [], vipClaimed: [], vip: false },
+    jiJinClaimed: [],
+    collectGacha: { pity: 0, exp: 0 },
+  };
+};
+
+function getFreeSao() {
+  return Config.getSaoDangLimits().free;
+}
+function getAdSao() {
+  return Config.getSaoDangLimits().video;
+}
 
 function todayKey() {
   const d = new Date();
@@ -66,8 +98,27 @@ function init(wx) {
   load();
   if (!data.chapterBoxes) data.chapterBoxes = {};
   if (!data.levelInfo) data.levelInfo = {};
+  if (!data.hangBox) data.hangBox = { level: 1, exp: 0, lastTs: Date.now(), timeIndex: 0 };
+  if (data.hangBox.timeIndex === undefined) data.hangBox.timeIndex = 0;
+  if (!data.shopBox) data.shopBox = { level: 1, exp: 0 };
+  if (!data.settings) data.settings = { muted: false };
+  if (!data.signin) data.signin = { claimedDays: [], lastClaimDay: '' };
+  if (!data.tasks) data.tasks = { dayKey: '', progress: {}, claimed: [], points: 0 };
+  if (!data.zhanLing) data.zhanLing = { point: 0, claimed: [], vipClaimed: [], vip: false };
+  if (!data.jiJinClaimed) data.jiJinClaimed = [];
+  if (!data.collectGacha) data.collectGacha = { pity: 0, exp: 0 };
+  if (data.jinJie === undefined) data.jinJie = 0;
+  // 旧存档缺藏品等级时补齐默认 Lv.1
+  if (!data.collectibles || !Object.keys(data.collectibles).length) {
+    data.collectibles = {};
+    (Config.tables.collectibles || []).forEach((c) => {
+      data.collectibles[String(c.id)] = 1;
+    });
+  }
   ensureDayReset();
-  tickStamina();
+  ensureTaskDay();
+  fillStaminaFull();
+  tickHangBox();
 }
 
 function load() {
@@ -123,10 +174,30 @@ function grantAwards(awards) {
 }
 
 function getStaminaCap() {
-  let cap = 30;
+  let cap = Config.getConfigNum('maxPower', Config.CONST.maxPower);
   const attrs = computeAttributes();
   cap += attrs.staminaCapBonus || 0;
   return cap;
+}
+
+/** 体力加满到上限 */
+function fillStaminaFull() {
+  const cap = getStaminaCap();
+  data.props[Config.PROP.STAMINA] = cap;
+  data.staminaUpdatedAt = Date.now();
+  save();
+  return cap;
+}
+
+function getPlayerLevel() {
+  return (data.upgradeLevels[1] || 0) + (data.upgradeLevels[2] || 0) + (data.upgradeLevels[3] || 0);
+}
+
+function getUnlockedWeaponIds() {
+  return Object.keys(data.weapons || {}).filter((id) => {
+    const w = data.weapons[id];
+    return w && (w.unlocked || (w.level || 0) > 0);
+  });
 }
 
 function tickStamina() {
@@ -150,30 +221,58 @@ function tickStamina() {
   }
 }
 
+/**
+ * 对齐 HallManager + Const_Hall.PlayerBaseAttribute：
+ * - type1 攻击累加（attributeBase + uplevel）
+ * - type3 暴击率累加
+ * - type4 暴击伤害：表值 /100 存为倍率（如 200 → 2.0）
+ * - GetWaiBuJiaCheng 的武器 addAtk 不进 attack，开战时单独乘
+ */
 function computeAttributes() {
-  const atkBase = Config.getAttributeBase('1');
-  const critDmgBase = Config.getAttributeBase('3');
-
-  let atkBonus = 0;
-  let critBonus = 0;
-  let critDmgBonus = 0;
+  // attributeBase：按 type 初始化（与 HallManager 一致）
+  let attack = Config.getAttributeBaseByType(1) || Config.getAttributeBase('1') || 0;
+  let crit = 0;
+  let critDamage = 0; // 倍率，如 2.0
+  let cd = Config.getAttributeBaseByType(2) || 1;
   let staminaCapBonus = 0;
+
+  const baseCritDmgVal = Config.getAttributeBaseByType(4) || Config.getAttributeBase('3') || 200;
+  critDamage += baseCritDmgVal / 100;
 
   const lv1 = data.upgradeLevels[1] || 0;
   const lv2 = data.upgradeLevels[2] || 0;
   const lv3 = data.upgradeLevels[3] || 0;
 
+  // uplevel 按行内 attributeId 走 AddValueByType
   for (let i = 1; i <= lv1; i++) {
     const row = Config.getUpgradeRow(1, i);
-    if (row) atkBonus += parseFloat(row.addValue) || 0;
+    if (!row) continue;
+    const aid = parseInt(row.attributeId, 10) || 1;
+    const v = parseFloat(row.addValue) || 0;
+    if (aid === 1) attack += v;
+    else if (aid === 3) crit += v;
+    else if (aid === 4) critDamage += v / 100;
+    else if (aid === 2) cd += v;
   }
   for (let i = 1; i <= lv2; i++) {
     const row = Config.getUpgradeRow(2, i);
-    if (row) critBonus += parseFloat(row.addValue) || 0;
+    if (!row) continue;
+    const aid = parseInt(row.attributeId, 10) || 3;
+    const v = parseFloat(row.addValue) || 0;
+    if (aid === 1) attack += v;
+    else if (aid === 3) crit += v;
+    else if (aid === 4) critDamage += v / 100;
+    else if (aid === 2) cd += v;
   }
   for (let i = 1; i <= lv3; i++) {
     const row = Config.getUpgradeRow(3, i);
-    if (row) critDmgBonus += parseFloat(row.addValue) || 0;
+    if (!row) continue;
+    const aid = parseInt(row.attributeId, 10) || 2;
+    const v = parseFloat(row.addValue) || 0;
+    if (aid === 1) attack += v;
+    else if (aid === 3) crit += v;
+    else if (aid === 4) critDamage += v / 100;
+    else if (aid === 2) cd += v;
   }
 
   Object.keys(data.collectibles || {}).forEach((cid) => {
@@ -185,10 +284,12 @@ function computeAttributes() {
       const vals = (row.attributeValues || '').split(',').map((s) => parseFloat(s.trim()) || 0);
       ids.forEach((aid, idx) => {
         const v = vals[idx] || 0;
-        if (aid === '1') atkBonus += v;
-        if (aid === '3') critBonus += v;
-        if (aid === '4') critDmgBonus += v;
-        if (aid === '10') staminaCapBonus += v;
+        const a = parseInt(aid, 10);
+        if (a === 1) attack += v;
+        else if (a === 3) crit += v;
+        else if (a === 4) critDamage += v / 100;
+        else if (a === 2) cd += v;
+        else if (a === 10) staminaCapBonus += v;
       });
     }
   });
@@ -203,13 +304,31 @@ function computeAttributes() {
     }
   });
 
+  // levelUpReward 属性加成（对齐 HallManager.CheckPlayerBaseAttribute）
+  const pLv = getPlayerLevel();
+  (Config.tables.levelUpReward || []).forEach((row) => {
+    const need = parseInt(row.level, 10) || 0;
+    const aid = parseInt(row.attributeId, 10) || 0;
+    const v = parseFloat(row.attributeValue) || 0;
+    if (pLv < need || !aid || !v) return;
+    if (aid === 1) attack += v;
+    else if (aid === 3) crit += v;
+    else if (aid === 4) critDamage += v / 100;
+    else if (aid === 2) cd += v;
+    else if (aid === 10) staminaCapBonus += v;
+  });
+
   return {
-    attack: atkBase + atkBonus,
-    critChance: critBonus,
-    critDamage: critDmgBase + critDmgBonus * 100,
+    attack,
+    critChance: crit,
+    critDamage,
+    critDamagePct: Math.round(critDamage * 100),
+    cd,
     weaponAtk,
     staminaCapBonus,
-    playerAtkTotal: atkBase + atkBonus + weaponAtk,
+    playerAtkTotal: attack + weaponAtk,
+    jinJie: data.jinJie || 0,
+    playerLevel: pLv,
   };
 }
 
@@ -220,6 +339,12 @@ function getUpgradeLevel(type) {
 function tryUpgrade(type) {
   const cur = getUpgradeLevel(type);
   const next = cur + 1;
+  const max = Config.getMaxUpgradeLevel(type, data.jinJie || 0);
+  if (next > max) {
+    const need = Config.countUplevelRowsThroughDengjie((data.jinJie || 0) + 1);
+    if (getPlayerLevel() >= need) return { ok: false, msg: '请先进阶解锁更高阶' };
+    return { ok: false, msg: '已满级' };
+  }
   const row = Config.getUpgradeRow(type, next);
   if (!row) return { ok: false, msg: '已满级' };
   const cost = [{ propId: parseInt(row.richType, 10), count: parseInt(row.richNum, 10) }];
@@ -227,6 +352,27 @@ function tryUpgrade(type) {
   data.upgradeLevels[type] = next;
   save();
   return { ok: true };
+}
+
+/**
+ * 进阶：对齐 Module_UpLevel — 玩家总等级达到当前 dengjie 上限后免费进阶，
+ * 解锁下一 dengjie 的 player_Uplevel 行（非钻石购买）。
+ */
+function tryJinJie() {
+  const cur = data.jinJie || 0;
+  const need = Config.countUplevelRowsThroughDengjie(cur + 1);
+  const totalRows = Config.countUplevelRowsThroughDengjie(999);
+  if (need >= totalRows && getPlayerLevel() >= totalRows) {
+    return { ok: false, msg: '已达最高阶' };
+  }
+  if (getPlayerLevel() < need) {
+    return { ok: false, msg: `需达到冒险等级 ${need}（当前 ${getPlayerLevel()}）` };
+  }
+  data.jinJie = cur + 1;
+  save();
+  const nameRow = (Config.tables.attributeUplevel || [])[data.jinJie - 1];
+  const title = nameRow ? nameRow.name : `${data.jinJie}阶`;
+  return { ok: true, msg: `进阶成功 ${title}` };
 }
 
 function getWeapon(weaponId) {
@@ -277,7 +423,7 @@ function toggleEquip(weaponId) {
   if (idx >= 0) {
     eq.splice(idx, 1);
   } else {
-    if (eq.length >= 6) eq.shift();
+    if (eq.length >= Config.MAX_EQUIP_SLOTS) eq.shift();
     eq.push(wid);
   }
   data.equipped = eq;
@@ -348,6 +494,7 @@ function markChapterClear(chapter, diff) {
   if (chapter >= data.chapterMax) {
     data.chapterMax = chapter + 1;
   }
+  bumpTask(2, 1); // taskType 2：通关次数
   save();
 }
 
@@ -378,13 +525,14 @@ function tryStartFight(chapter, diff) {
   const need = parseInt(lv.needtili, 10) || 3;
   if (getProp(Config.PROP.STAMINA) < need) return { ok: false, msg: '体力不足' };
   addProp(Config.PROP.STAMINA, -need);
+  bumpTask(1, 1); // taskType 1：战斗次数
   return { ok: true, level: lv };
 }
 
 function getSaoDangLeft() {
   ensureDayReset();
   const used = (data.saoDangCount || 0) + (data.adSaoDangCount || 0);
-  return Math.max(0, FREE_SAO + AD_SAO - used);
+  return Math.max(0, getFreeSao() + getAdSao() - used);
 }
 
 function sweepChapter(chapter, diff) {
@@ -397,9 +545,10 @@ function sweepChapter(chapter, diff) {
   tickStamina();
   if (getProp(Config.PROP.STAMINA) < need) return { ok: false, msg: '体力不足' };
   addProp(Config.PROP.STAMINA, -need);
-  if ((data.saoDangCount || 0) < FREE_SAO) data.saoDangCount = (data.saoDangCount || 0) + 1;
+  if ((data.saoDangCount || 0) < getFreeSao()) data.saoDangCount = (data.saoDangCount || 0) + 1;
   else data.adSaoDangCount = (data.adSaoDangCount || 0) + 1;
   grantAwards(Config.getLevelAwards(lv, diff));
+  bumpTask(3, 1); // taskType 3：扫荡
   save();
   return { ok: true, msg: '扫荡完成' };
 }
@@ -443,6 +592,364 @@ function setShopState(shop) {
   save();
 }
 
+/**
+ * 挂机产箱：对齐 UI_BoxInfo.CheckAddBox
+ * addBoxTime[timeIndex] 分钟一轮，按 addBoxWeight 发放 2006~2010 宝箱道具；
+ * 最长累计 maxBoxTime 小时。
+ */
+function tickHangBox() {
+  if (!data.hangBox) data.hangBox = { level: 1, exp: 0, lastTs: Date.now(), timeIndex: 0 };
+  const sch = Config.getHangBoxSchedule();
+  const times = sch.timesMin.length ? sch.timesMin : Config.CONST.addBoxTimes;
+  const weights = sch.weights.length ? sch.weights : Config.CONST.addBoxWeight;
+  const maxMs = sch.maxHours * 60 * 60 * 1000;
+  const now = Date.now();
+  if (!data.hangBox.lastTs) {
+    data.hangBox.lastTs = now;
+    save();
+    return summarizeHangBox();
+  }
+  if (data.hangBox.lastTs > now) data.hangBox.lastTs = now;
+  let remain = now - data.hangBox.lastTs;
+  if (remain > maxMs) remain = maxMs;
+  let gained = 0;
+  let idx = data.hangBox.timeIndex || 0;
+  while (idx < times.length && remain >= times[idx] * 60 * 1000) {
+    remain -= times[idx] * 60 * 1000;
+    gained++;
+    if (idx < times.length - 1) idx++;
+  }
+  if (gained > 0) {
+    for (let i = 0; i < gained; i++) {
+      const wi = Config.weightedIndex(weights);
+      const propId = sch.boxProps[wi] || sch.boxProps[0];
+      addProp(propId, 1);
+    }
+    data.hangBox.timeIndex = idx;
+    data.hangBox.lastTs = now - remain;
+    save();
+  }
+  return summarizeHangBox();
+}
+
+function summarizeHangBox() {
+  const sch = Config.getHangBoxSchedule();
+  let ready = 0;
+  sch.boxProps.forEach((pid) => {
+    ready += getProp(pid);
+  });
+  data.hangBox.ready = ready;
+  return data.hangBox;
+}
+
+function hangBoxCountdownSec() {
+  tickHangBox();
+  const sch = Config.getHangBoxSchedule();
+  const times = sch.timesMin.length ? sch.timesMin : Config.CONST.addBoxTimes;
+  const idx = Math.min(data.hangBox.timeIndex || 0, times.length - 1);
+  const needMs = times[idx] * 60 * 1000;
+  const elapsed = Math.max(0, Date.now() - (data.hangBox.lastTs || Date.now()));
+  return Math.max(0, Math.ceil((needMs - (elapsed % needMs)) / 1000));
+}
+
+/** 开启一件已拥有的挂机宝箱（优先低品质），发 guajibox.boxjiangli */
+function claimHangBox() {
+  tickHangBox();
+  const sch = Config.getHangBoxSchedule();
+  let boxType = -1;
+  for (let i = 0; i < sch.boxProps.length; i++) {
+    if (getProp(sch.boxProps[i]) > 0) {
+      boxType = i;
+      break;
+    }
+  }
+  if (boxType < 0) return { ok: false, msg: '还在挂机中' };
+  const propId = sch.boxProps[boxType];
+  const count = getProp(propId);
+  addProp(propId, -count);
+  const row = Config.getGuajiBox(boxType + 1);
+  if (!row) return { ok: false, msg: '宝箱配置缺失' };
+  const awards = [];
+  const goldMul = parseFloat(row.goldxiyoudu) || 1;
+  const dynGold = Config.getDynamicGold(getPlayerLevel(), goldMul);
+  for (let n = 0; n < count; n++) {
+    Config.parseAwards(row.boxjiangli || '').forEach((a) => {
+      let c = a.count;
+      if (a.propId === Config.PROP.GOLD && Config.isOpenGoldChange()) c = dynGold;
+      const exist = awards.find((x) => x.propId === a.propId);
+      if (exist) exist.count += c;
+      else awards.push({ propId: a.propId, count: c });
+    });
+  }
+  grantAwards(awards);
+  const addPts = (parseInt(row.addpoint, 10) || 1) * count;
+  data.hangBox.exp = (data.hangBox.exp || 0) + addPts;
+  let lvRow = Config.getGuajiBox(data.hangBox.level || 1);
+  while (lvRow) {
+    const need = parseInt(lvRow.voxjifen, 10) || 0;
+    if (need <= 0 || (data.hangBox.exp || 0) < need) break;
+    data.hangBox.exp -= need;
+    data.hangBox.level = (data.hangBox.level || 1) + 1;
+    lvRow = Config.getGuajiBox(data.hangBox.level);
+    if (!lvRow) {
+      data.hangBox.level = 1;
+      break;
+    }
+  }
+  save();
+  return { ok: true, msg: `${row.name || '宝箱'} x${count}`, awards };
+}
+
+/**
+ * 商店开箱：对齐 Module_Shop.BuyThis/GetBoxReward
+ * 钻石消耗 Const ptBoxPrice/gjBoxPrice；金币=moneyCount；碎片按 rewards 品质数量抽已解锁武器
+ */
+function openShopBox(isBig) {
+  if (!data.shopBox) data.shopBox = { level: 1, exp: 0 };
+  const row = Config.getShopBoxLevel(data.shopBox.level || 1);
+  if (!row) return { ok: false, msg: '宝箱等级满' };
+  const prices = Config.getShopBoxPrices();
+  const cost = isBig ? prices.gj : prices.pt;
+  if (getProp(Config.PROP.DIAMOND) < cost) return { ok: false, msg: '钻石不足' };
+  addProp(Config.PROP.DIAMOND, -cost);
+
+  const gold = isBig ? parseInt(row.bigMoneyCount, 10) || 0 : parseInt(row.moneyCount, 10) || 0;
+  const rewardCsv = isBig ? row.bigRewards : row.rewards;
+  const qualityCounts = Config.parseCsvNums(rewardCsv || '');
+  const byQ = Config.getUnlockedSkillsByQuality(getUnlockedWeaponIds());
+  const fragMap = {};
+  qualityCounts.forEach((cnt, qi) => {
+    const pool = byQ[qi] || [];
+    if (!pool.length || cnt <= 0) return;
+    for (let i = 0; i < cnt; i++) {
+      const sk = pool[Math.floor(Math.random() * pool.length)];
+      const id = parseInt(sk.id, 10);
+      fragMap[id] = (fragMap[id] || 0) + 1;
+    }
+  });
+  const awards = [];
+  if (gold > 0) {
+    addProp(Config.PROP.GOLD, gold);
+    awards.push({ propId: Config.PROP.GOLD, count: gold });
+  }
+  Object.keys(fragMap).forEach((id) => {
+    const pid = parseInt(id, 10);
+    addProp(pid, fragMap[id]);
+    awards.push({ propId: pid, count: fragMap[id] });
+    unlockWeaponWithFragments(pid);
+  });
+
+  // 经验按消耗钻石累加（对齐 GetRewardEnd needDiamond）
+  data.shopBox.exp = (data.shopBox.exp || 0) + cost;
+  let cur = Config.getShopBoxLevel(data.shopBox.level || 1);
+  while (cur) {
+    const need = parseInt(cur.exp, 10) || 0;
+    if (need <= 0 || data.shopBox.exp < need) break;
+    data.shopBox.exp -= need;
+    data.shopBox.level += 1;
+    cur = Config.getShopBoxLevel(data.shopBox.level);
+  }
+  save();
+  return {
+    ok: true,
+    msg: isBig ? '开启高级宝箱' : '开启宝箱',
+    gold,
+    awards,
+  };
+}
+
+function getSettings() {
+  return data.settings || { muted: false };
+}
+
+function setMutedSetting(v) {
+  if (!data.settings) data.settings = { muted: false };
+  data.settings.muted = !!v;
+  save();
+}
+
+function ensureTaskDay() {
+  const k = todayKey();
+  if (!data.tasks) data.tasks = { dayKey: '', progress: {}, claimed: [], points: 0 };
+  if (data.tasks.dayKey !== k) {
+    data.tasks.dayKey = k;
+    data.tasks.progress = {};
+    data.tasks.claimed = [];
+    save();
+  }
+}
+
+function bumpTask(type, amount) {
+  ensureTaskDay();
+  const t = String(type);
+  data.tasks.progress[t] = (data.tasks.progress[t] || 0) + (amount || 1);
+  save();
+}
+
+/** 七日签到：每天可领下一天，按 sevenday 顺序 */
+function claimSignin() {
+  if (!data.signin) data.signin = { claimedDays: [], lastClaimDay: '' };
+  const rows = Config.tables.sevenday || [];
+  if (!rows.length) return { ok: false, msg: '签到配置缺失' };
+  const today = todayKey();
+  if (data.signin.lastClaimDay === today) return { ok: false, msg: '今日已签到' };
+  const nextIdx = (data.signin.claimedDays || []).length;
+  if (nextIdx >= rows.length) return { ok: false, msg: '已领完全部签到' };
+  const row = rows[nextIdx];
+  const awards = Config.parseAwards(row.awards || '');
+  grantAwards(awards);
+  data.signin.claimedDays.push(row.id);
+  data.signin.lastClaimDay = today;
+  save();
+  return { ok: true, msg: `${row.day || '签到'}领取成功`, awards };
+}
+
+function getSigninState() {
+  if (!data.signin) data.signin = { claimedDays: [], lastClaimDay: '' };
+  const rows = Config.tables.sevenday || [];
+  return {
+    claimed: data.signin.claimedDays || [],
+    lastClaimDay: data.signin.lastClaimDay || '',
+    canClaim: data.signin.lastClaimDay !== todayKey() && (data.signin.claimedDays || []).length < rows.length,
+    nextDay: (data.signin.claimedDays || []).length + 1,
+    rows,
+  };
+}
+
+function claimTask(taskId) {
+  ensureTaskDay();
+  const row = (Config.tables.taskReward || []).find((r) => String(r.id) === String(taskId));
+  if (!row) return { ok: false, msg: '任务不存在' };
+  if ((data.tasks.claimed || []).indexOf(String(taskId)) >= 0) return { ok: false, msg: '已领取' };
+  const need = parseInt(row.needValue, 10) || 1;
+  const cur = data.tasks.progress[String(row.taskType)] || 0;
+  if (cur < need) return { ok: false, msg: `进度 ${cur}/${need}` };
+  data.tasks.claimed.push(String(taskId));
+  const pts = parseInt(row.point, 10) || 0;
+  data.tasks.points = (data.tasks.points || 0) + pts;
+  data.zhanLing = data.zhanLing || { point: 0, claimed: [], vipClaimed: [], vip: false };
+  data.zhanLing.point = (data.zhanLing.point || 0) + pts;
+  save();
+  return { ok: true, msg: `任务完成 +${pts}点` };
+}
+
+function getTaskState() {
+  ensureTaskDay();
+  return {
+    progress: data.tasks.progress || {},
+    claimed: data.tasks.claimed || [],
+    points: data.tasks.points || 0,
+    rows: Config.tables.taskReward || [],
+    types: Config.tables.taskTypeEnum || [],
+  };
+}
+
+function claimZhanLing(rowId, vip) {
+  data.zhanLing = data.zhanLing || { point: 0, claimed: [], vipClaimed: [], vip: false };
+  const row = (Config.tables.zhanLing || []).find((r) => String(r.id) === String(rowId));
+  if (!row) return { ok: false, msg: '战令档位不存在' };
+  const need = parseInt(row.needpoint, 10) || 0;
+  if ((data.zhanLing.point || 0) < need) return { ok: false, msg: `需要 ${need} 点` };
+  const list = vip ? data.zhanLing.vipClaimed : data.zhanLing.claimed;
+  if ((list || []).indexOf(String(rowId)) >= 0) return { ok: false, msg: '已领取' };
+  if (vip && !data.zhanLing.vip) return { ok: false, msg: '未开通高级战令' };
+  const awards = Config.parseAwards(vip ? row.viprewards || '' : row.rewards || '');
+  grantAwards(awards);
+  if (vip) data.zhanLing.vipClaimed.push(String(rowId));
+  else data.zhanLing.claimed.push(String(rowId));
+  save();
+  return { ok: true, msg: '战令奖励已领取', awards };
+}
+
+function getZhanLingState() {
+  data.zhanLing = data.zhanLing || { point: 0, claimed: [], vipClaimed: [], vip: false };
+  return {
+    point: data.zhanLing.point || 0,
+    claimed: data.zhanLing.claimed || [],
+    vipClaimed: data.zhanLing.vipClaimed || [],
+    vip: !!data.zhanLing.vip,
+    rows: Config.tables.zhanLing || [],
+  };
+}
+
+function claimJiJin(rowId) {
+  if (!data.jiJinClaimed) data.jiJinClaimed = [];
+  const row = (Config.tables.jiJin || []).find((r) => String(r.id) === String(rowId));
+  if (!row) return { ok: false, msg: '基金档位不存在' };
+  if (data.jiJinClaimed.indexOf(String(rowId)) >= 0) return { ok: false, msg: '已领取' };
+  const needLv = parseInt(row.level, 10) || 0;
+  const atkLv = getUpgradeLevel(1);
+  if (atkLv < needLv) return { ok: false, msg: `攻击等级需达到 ${needLv}` };
+  const awards = Config.parseAwards(row.rewards || '');
+  grantAwards(awards);
+  data.jiJinClaimed.push(String(rowId));
+  save();
+  return { ok: true, msg: '基金奖励已领取', awards };
+}
+
+function getShopBoxState() {
+  if (!data.shopBox) data.shopBox = { level: 1, exp: 0 };
+  const row = Config.getShopBoxLevel(data.shopBox.level || 1);
+  return { level: data.shopBox.level || 1, exp: data.shopBox.exp || 0, row };
+}
+
+/**
+ * 藏品秘宝：对齐 SecretGiftBox
+ * miCangOnePrice / miCangTenPrice；normalgailv / tengailv = quality,count,weight
+ */
+function drawCollectGacha(times) {
+  const n = times === 10 ? 10 : 1;
+  const cfg = Config.getSecretGiftConfig();
+  if (!cfg) return { ok: false, msg: '抽卡配置缺失' };
+  const priceStr = n === 10 ? cfg.miCangTenPrice : cfg.miCangOnePrice;
+  const price = Config.parseItemData(priceStr || '');
+  if (!price) return { ok: false, msg: '抽卡价格配置错误' };
+  const costProp = Math.floor(price.key);
+  const cost = Math.floor(price.value);
+  if (getProp(costProp) < cost) return { ok: false, msg: '钥匙不足' };
+  addProp(costProp, -cost);
+
+  if (!data.collectGacha) data.collectGacha = { pity: 0, exp: 0 };
+  data.collectGacha.exp = (data.collectGacha.exp || 0) + n;
+  data.collectGacha.pity = (data.collectGacha.pity || 0) + n;
+
+  const gailv = Config.parseItemDataArr(n === 10 ? cfg.tengailv || cfg.normalgailv : cfg.normalgailv);
+  const poolByQ = Config.getCollectFragPoolByQuality();
+  const got = [];
+  const rollOne = (forceQuality) => {
+    let entry;
+    if (forceQuality) {
+      entry = { key: forceQuality, value: 1 };
+    } else {
+      entry = Config.pickWeightedItem(gailv);
+    }
+    if (!entry) return;
+    const q = Math.max(1, Math.floor(entry.key));
+    const cnt = Math.max(1, Math.floor(entry.value));
+    const pool = poolByQ[q - 1] || [];
+    if (!pool.length) return;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pid = parseInt(pick.id, 10);
+    addProp(pid, cnt);
+    got.push({ propId: pid, count: cnt, quality: q });
+  };
+
+  for (let i = 0; i < n; i++) {
+    // 十连最后一抽：原作保底紫色品质碎片
+    if (n === 10 && i === n - 1) rollOne(3);
+    else rollOne(0);
+  }
+  save();
+  return {
+    ok: true,
+    msg: n === 10 ? '十连完成' : '抽取成功',
+    got: got.map((g) => `${g.propId}x${g.count}`),
+    awards: got,
+    exp: data.collectGacha.exp,
+    chengSeCount: parseInt(cfg.chengSeCount, 10) || 100,
+  };
+}
+
 function getRaw() {
   return data;
 }
@@ -458,10 +965,12 @@ module.exports = {
   pay,
   grantAwards,
   getStaminaCap,
+  fillStaminaFull,
   tickStamina,
   computeAttributes,
   getUpgradeLevel,
   tryUpgrade,
+  tryJinJie,
   getWeapon,
   tryWeaponLevel,
   unlockWeaponWithFragments,
@@ -483,6 +992,29 @@ module.exports = {
   getLevelProForHall,
   getLevelTotalCuts,
   setLevelPro,
-  FREE_SAO,
-  AD_SAO,
+  tickHangBox,
+  hangBoxCountdownSec,
+  claimHangBox,
+  openShopBox,
+  getSettings,
+  setMutedSetting,
+  bumpTask,
+  claimSignin,
+  getSigninState,
+  claimTask,
+  getTaskState,
+  claimZhanLing,
+  getZhanLingState,
+  claimJiJin,
+  getShopBoxState,
+  drawCollectGacha,
+  getPlayerLevel,
+  getFreeSao,
+  getAdSao,
+  get FREE_SAO() {
+    return getFreeSao();
+  },
+  get AD_SAO() {
+    return getAdSao();
+  },
 };

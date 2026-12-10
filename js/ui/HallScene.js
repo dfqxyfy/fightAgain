@@ -19,10 +19,15 @@ const TABS = [
   { name: '藏品', mod: CollectScene, icon: 'icon_activity', viewName: 'Module_Collectibles' },
 ];
 
-const TOP_H = 54;
-const TAB_H = 58;
-const SIDE_SIZE = 48;
-const SIDE_GAP = 10;
+/** 设计分辨率 750 下的壳层高度，按屏宽缩放 */
+function topH(w) {
+  return Math.round((96 * w) / 750);
+}
+function tabH(w) {
+  return Math.round((110 * w) / 750);
+}
+const SIDE_SIZE_BASE = 68;
+const SIDE_GAP_BASE = 28;
 
 /** 解析大厅侧栏图标：优先 hallIcon，其次 hallSpineIcon（避免短 key 撞车） */
 function resolveHallIcon(row) {
@@ -80,24 +85,32 @@ function layoutSideButtons(hall) {
   // 截图顺序：左 任务→秘宝→藏品→关卡；右 基金→通行证→神器→桌面
   // 表内已按 id 大致正确，保持表序
 
-  const contentTop = TOP_H + 56; // 避开 Banner/难度区
-  const contentBottom = hall.h - TAB_H - 160; // 避开进度/开始区
+  const s = hall.w / 750;
+  const side = Math.round(SIDE_SIZE_BASE * s);
+  const gap = Math.round(SIDE_GAP_BASE * s);
+  const th = topH(hall.w);
+  const contentTop = th + Math.round(150 * s); // 避开 Banner/难度/战力
+  const contentBottom = hall.h - tabH(hall.w) - Math.round(220 * s);
   const btns = [];
 
-  // 左上汉堡（更多）
-  hall.moreBtn = { x: 10, y: TOP_H + 8, w: 40, h: 40, kind: 'more' };
+  // 左上更多：原作 aniu_0
+  const moreW = Math.round(72 * s);
+  const moreH = Math.round(50 * s);
+  hall.moreBtn = { x: Math.round(8 * s), y: th + Math.round(6 * s), w: moreW, h: moreH, kind: 'more' };
 
+  // 名称预留高度，保证卡片间距更开
+  const labelH = Math.round(22 * s);
   function placeColumn(list, x, startY) {
     let y = startY;
     list.forEach((it) => {
-      if (y + SIDE_SIZE > contentBottom) return;
-      btns.push({ ...it, x, y, w: SIDE_SIZE, h: SIDE_SIZE });
-      y += SIDE_SIZE + SIDE_GAP;
+      if (y + side + labelH > contentBottom) return;
+      btns.push({ ...it, x, y, w: side, h: side });
+      y += side + gap + labelH;
     });
   }
 
-  placeColumn(left, 8, contentTop);
-  placeColumn(right, hall.w - 8 - SIDE_SIZE, contentTop);
+  placeColumn(left, Math.round(10 * s), contentTop);
+  placeColumn(right, hall.w - Math.round(10 * s) - side, contentTop);
 
   hall.sideBtns = btns;
   hall.moreItems = more;
@@ -160,23 +173,197 @@ function openSide(hall, btn) {
     return;
   }
 
+  if (btn.view === 'UI_Setting') {
+    const muted = PlayerData.getSettings().muted;
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '设置',
+      body: muted ? '音乐音效：关\n点击下方切换' : '音乐音效：开\n点击下方切换',
+      okText: muted ? '开启声音' : '关闭声音',
+      onOk: () => {
+        const next = !PlayerData.getSettings().muted;
+        PlayerData.setMutedSetting(next);
+        Audio.setMuted(next);
+        hall.popup = null;
+      },
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
+  if (btn.view === 'UI_Signin') {
+    const st = PlayerData.getSigninState();
+    const body = st.canClaim
+      ? `可领取第 ${st.nextDay} 天奖励\n已签 ${st.claimed.length}/7`
+      : `今日已签到\n已签 ${st.claimed.length}/7`;
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '七日签到',
+      body,
+      okText: st.canClaim ? '领取' : '',
+      onOk: st.canClaim
+        ? () => {
+            const r = PlayerData.claimSignin();
+            hall.popup = Popup.create(hall.w, hall.h, {
+              title: '七日签到',
+              body: r.msg || '完成',
+              onClose: () => {
+                hall.popup = null;
+              },
+            });
+          }
+        : null,
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
+  if (btn.view === 'UI_TaskView') {
+    const st = PlayerData.getTaskState();
+    const lines = (st.rows || []).slice(0, 4).map((row) => {
+      const cur = st.progress[String(row.taskType)] || 0;
+      const need = parseInt(row.needValue, 10) || 1;
+      const done = (st.claimed || []).indexOf(String(row.id)) >= 0;
+      return `${done ? '✓' : '·'} 类型${row.taskType} ${cur}/${need} (+${row.point})`;
+    });
+    const claimable = (st.rows || []).find((row) => {
+      const cur = st.progress[String(row.taskType)] || 0;
+      const need = parseInt(row.needValue, 10) || 1;
+      return cur >= need && (st.claimed || []).indexOf(String(row.id)) < 0;
+    });
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '每日任务',
+      body: (lines.join('\n') || '暂无任务') + `\n积分 ${st.points || 0}`,
+      okText: claimable ? '领取奖励' : '',
+      onOk: claimable
+        ? () => {
+            const r = PlayerData.claimTask(claimable.id);
+            hall.popup = Popup.create(hall.w, hall.h, {
+              title: '每日任务',
+              body: r.msg || '完成',
+              onClose: () => {
+                hall.popup = null;
+              },
+            });
+          }
+        : null,
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
+  if (btn.view === 'UI_ZhanLingView') {
+    const st = PlayerData.getZhanLingState();
+    const next = (st.rows || []).find((r) => (st.claimed || []).indexOf(String(r.id)) < 0);
+    const body = `战令积分 ${st.point}\n` + (next ? `下一档需 ${next.needpoint} 点` : '全部已领');
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '通行证',
+      body,
+      okText: next && st.point >= (parseInt(next.needpoint, 10) || 0) ? '领取' : '',
+      onOk:
+        next && st.point >= (parseInt(next.needpoint, 10) || 0)
+          ? () => {
+              const r = PlayerData.claimZhanLing(next.id, false);
+              hall.popup = Popup.create(hall.w, hall.h, {
+                title: '通行证',
+                body: r.msg || '完成',
+                onClose: () => {
+                  hall.popup = null;
+                },
+              });
+            }
+          : null,
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
+  if (btn.view === 'UI_JiJinView') {
+    const rows = Config.tables.jiJin || [];
+    const claimed = PlayerData.getRaw().jiJinClaimed || [];
+    const next = rows.find((r) => claimed.indexOf(String(r.id)) < 0);
+    const atk = PlayerData.getUpgradeLevel(1);
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '成长基金',
+      body: next
+        ? `攻击 Lv.${atk}\n下一档需攻击 ${next.level}`
+        : '基金奖励已全部领取',
+      okText: next && atk >= (parseInt(next.level, 10) || 0) ? '领取' : '',
+      onOk:
+        next && atk >= (parseInt(next.level, 10) || 0)
+          ? () => {
+              const r = PlayerData.claimJiJin(next.id);
+              hall.popup = Popup.create(hall.w, hall.h, {
+                title: '成长基金',
+                body: r.msg || '完成',
+                onClose: () => {
+                  hall.popup = null;
+                },
+              });
+            }
+          : null,
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
+  if (btn.view === 'UI_GetGoodProp') {
+    const cfg = Config.getSecretGiftConfig();
+    const one = cfg ? Config.parseItemData(cfg.miCangOnePrice || '') : null;
+    const ten = cfg ? Config.parseItemData(cfg.miCangTenPrice || '') : null;
+    const keyId = one ? Math.floor(one.key) : 1005;
+    const oneCost = one ? Math.floor(one.value) : 1;
+    const tenCost = ten ? Math.floor(ten.value) : 9;
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '英雄秘宝',
+      body: `钥匙 x${PlayerData.getProp(keyId)}\n单抽${oneCost} / 十连${tenCost}`,
+      okText: '单抽',
+      onOk: () => {
+        const r = PlayerData.drawCollectGacha(1);
+        hall.popup = Popup.create(hall.w, hall.h, {
+          title: '英雄秘宝',
+          body: r.msg + (r.got ? `\n获得碎片 ${r.got.join(',')}` : ''),
+          onClose: () => {
+            hall.popup = null;
+          },
+        });
+      },
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
+  if (btn.view === 'UI_GameGongGao') {
+    hall.popup = Popup.create(hall.w, hall.h, {
+      title: '游戏公告',
+      body: '欢迎来到 fightAgain！\n大厅→开战→词条→结算\n资源已本地自包含。',
+      onClose: () => {
+        hall.popup = null;
+      },
+    });
+    return;
+  }
+
   const tips = {
-    UI_Setting: '设置（音效/音乐）',
-    UI_Signin: '七日签到',
-    UI_TaskView: '每日任务',
-    UI_ZhanLingView: '通行证/战令',
-    UI_JiJinView: '成长基金',
-    UI_WeaponTaskView: '神器任务',
-    UI_GetGoodProp: '英雄秘宝抽卡',
-    UI_GameGongGao: '游戏公告',
-    UI_DingYue: '订阅有礼',
-    UI_AddZuoMian: '添加桌面',
-    UI_Sidebar: '启动有礼',
-    UI_MoreGame: '更多游戏',
+    UI_WeaponTaskView: '通关累计解锁神话武器任务',
+    UI_DingYue: '订阅有礼（平台能力后置）',
+    UI_AddZuoMian: '添加桌面（平台能力后置）',
+    UI_Sidebar: '启动有礼（平台能力后置）',
+    UI_MoreGame: '更多游戏（平台能力后置）',
   };
   hall.popup = Popup.create(hall.w, hall.h, {
     title: btn.name,
-    body: tips[btn.view] || '功能将按清单逐项完整还原',
+    body: tips[btn.view] || '功能入口已接线',
     onClose: () => {
       hall.popup = null;
     },
@@ -184,40 +371,44 @@ function openSide(hall, btn) {
 }
 
 function drawHamburger(ctx, btn) {
-  // 三横线按钮 + 红点（对齐截图）
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  UI.drawRoundRect(ctx, btn.x, btn.y, btn.w, btn.h, 8);
-  ctx.fill();
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 3;
-  const lx = btn.x + 10;
-  const lw = btn.w - 20;
-  [12, 20, 28].forEach((oy) => {
-    ctx.beginPath();
-    ctx.moveTo(lx, btn.y + oy);
-    ctx.lineTo(lx + lw, btn.y + oy);
-    ctx.stroke();
-  });
+  if (Assets.hasKey('aniu_0')) {
+    Assets.drawImage(ctx, 'aniu_0', btn.x, btn.y, btn.w, btn.h);
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    UI.drawRoundRect(ctx, btn.x, btn.y, btn.w, btn.h, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    const lx = btn.x + 10;
+    const lw = btn.w - 20;
+    [12, 20, 28].forEach((oy) => {
+      ctx.beginPath();
+      ctx.moveTo(lx, btn.y + oy);
+      ctx.lineTo(lx + lw, btn.y + oy);
+      ctx.stroke();
+    });
+  }
   ctx.fillStyle = '#e74c3c';
   ctx.beginPath();
-  ctx.arc(btn.x + btn.w - 4, btn.y + 4, 6, 0, Math.PI * 2);
+  ctx.arc(btn.x + btn.w - 2, btn.y + 4, 6, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function render(ctx, hall) {
-  if (hall.tab !== 2) {
-    if (Assets.isLoaded('bg')) {
-      Assets.drawImage(ctx, 'bg', 0, 0, hall.w, hall.h);
-    } else {
-      const grd = ctx.createLinearGradient(0, 0, 0, hall.h);
-      grd.addColorStop(0, '#6ec1e4');
-      grd.addColorStop(1, '#d6f0fa');
-      ctx.fillStyle = grd;
-      ctx.fillRect(0, 0, hall.w, hall.h);
-    }
-  } else {
-    ctx.fillStyle = '#5eb7e8';
-    ctx.fillRect(0, 0, hall.w, hall.h);
+  // 大厅底图：原作 bg 满铺
+  ctx.fillStyle = '#1b2433';
+  ctx.fillRect(0, 0, hall.w, hall.h);
+  if (Assets.hasKey('bg')) {
+    if (Assets.isLoaded('bg')) Assets.drawImage(ctx, 'bg', 0, 0, hall.w, hall.h);
+    else Assets.getImage('bg');
+  }
+  if (hall.tab === 2 && Assets.hasKey('bg_bg') && Assets.isLoaded('bg_bg')) {
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    Assets.drawImage(ctx, 'bg_bg', 0, 0, hall.w, hall.h);
+    ctx.restore();
+  } else if (hall.tab === 2 && Assets.hasKey('bg_bg')) {
+    Assets.getImage('bg_bg');
   }
 
   if (hall.mod && hall.sub) hall.mod.render(ctx, hall.sub);
@@ -233,13 +424,26 @@ function render(ctx, hall) {
     (hall.sideBtns || []).forEach((b) => {
       ctx.save();
       if (!b.unlocked) ctx.globalAlpha = 0.45;
-      if (b.icon && Assets.hasKey(b.icon)) {
-        Assets.drawImage(ctx, b.icon, b.x, b.y, b.w, b.h);
+      // 明确边框卡片 + 卡片间距（layout 已加大 gap）
+      const r = 12;
+      if (Assets.hasKey('cebian_0') && Assets.isLoaded('cebian_0')) {
+        Assets.drawImage(ctx, 'cebian_0', b.x, b.y, b.w, b.h);
       } else {
-        UI.fillPanel(ctx, b.x, b.y, b.w, b.h, 'di_2');
+        if (Assets.hasKey('cebian_0')) Assets.getImage('cebian_0');
+        ctx.fillStyle = 'rgba(28,36,52,0.72)';
+        UI.drawRoundRect(ctx, b.x, b.y, b.w, b.h, r);
+        ctx.fill();
       }
-      // 名称
-      UI.drawOutlinedText(ctx, b.name || '', b.x + b.w / 2, b.y + b.h + 8, 9, '#fff', 'center');
+      // 内边距放图标
+      const pad = 8;
+      if (b.icon && Assets.hasKey(b.icon)) {
+        Assets.drawImageFit(ctx, b.icon, b.x + pad, b.y + pad, b.w - pad * 2, b.h - pad * 2);
+      } else if (Assets.hasKey('cebian_0')) {
+        Assets.drawImageFit(ctx, 'cebian_0', b.x + pad, b.y + pad, b.w - pad * 2, b.h - pad * 2);
+      } else {
+        UI.fillPanel(ctx, b.x + pad, b.y + pad, b.w - pad * 2, b.h - pad * 2, 'di_2');
+      }
+      UI.drawOutlinedText(ctx, b.name || '', b.x + b.w / 2, b.y + b.h + 14, 11, '#fff', 'center');
       ctx.restore();
     });
 
@@ -251,7 +455,7 @@ function render(ctx, hall) {
       const pw = 200;
       const ph = 24 + items.length * 52 + 50;
       const px = 16;
-      const py = TOP_H + 50;
+      const py = topH(hall.w) + 50;
       UI.fillPanel(ctx, px, py, pw, ph, 'diban_1');
       UI.drawOutlinedText(ctx, '更多', px + pw / 2, py + 18, 14, '#fff566', 'center');
       hall.moreHitBtns = items.map((it, i) => {
@@ -307,7 +511,7 @@ function onTouch(hall, x, y) {
     return true;
   }
 
-  const tabY = hall.h - TAB_H;
+  const tabY = hall.h - tabH(hall.w);
   if (y >= tabY) {
     const idx = Math.floor(x / (hall.w / TABS.length));
     if (idx >= 0 && idx < TABS.length && idx !== hall.tab) {
