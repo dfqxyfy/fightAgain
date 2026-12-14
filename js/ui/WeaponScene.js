@@ -46,6 +46,22 @@ function listWeaponIds() {
   ];
 }
 
+/** 与局内 WeaponRuntime 一致：skillAttack × (1 + ΣaddAtk/100) */
+function weaponLevelAddAtk(wid, level) {
+  let add = 0;
+  for (let lv = 1; lv <= (level || 0); lv++) {
+    const row = Config.getWeaponLevelRow(wid, lv);
+    if (row) add += parseFloat(row.addAtk) || 0;
+  }
+  return add;
+}
+
+function weaponDisplayDamage(skill, level) {
+  const base = parseFloat(skill && skill.skillAttack) || 100;
+  const add = weaponLevelAddAtk(skill && skill.id, level);
+  return Math.round(base * (1 + add / 100));
+}
+
 function create(w, h) {
   preloadWare();
   return {
@@ -309,7 +325,9 @@ function render(ctx, scene) {
   );
   UI.drawOutlinedText(
     ctx,
-    skill ? `Lv.${wpn.level || 0}  伤害 ${skill.skillAttack}  冷却 ${skill.skillcd}s` : '',
+    skill
+      ? `Lv.${wpn.level || 0}  伤害 ${weaponDisplayDamage(skill, wpn.level || 0)}  冷却 ${skill.skillcd}s`
+      : '',
     72,
     detY + 52,
     11,
@@ -318,13 +336,21 @@ function render(ctx, scene) {
   if (!isUnlocked(scene.selected)) {
     UI.drawOutlinedText(ctx, unlockText(skill), scene.w - 18, detY + 16, 11, '#ffd0d0', 'right');
   } else if (equipped.indexOf(scene.selected) >= 0) {
-    UI.drawOutlinedText(ctx, '已装备', scene.w - 18, detY + 16, 11, '#9dffb0', 'right');
+    UI.drawOutlinedText(
+      ctx,
+      scene.selected === '1' ? '主武器(不可卸下)' : '已装备',
+      scene.w - 18,
+      detY + 16,
+      11,
+      '#9dffb0',
+      'right'
+    );
   }
 
   scene.upBtn = { x: 16, y: detY + 78, w: (scene.w - 44) / 2, h: 36 };
   scene.eqBtn = { x: scene.w / 2 + 6, y: detY + 78, w: (scene.w - 44) / 2, h: 36 };
   drawWareButton(ctx, scene.upBtn, '升级');
-  drawWareButton(ctx, scene.eqBtn, '装备/卸下');
+  drawWareButton(ctx, scene.eqBtn, scene.selected === '1' ? '主武器' : '装备/卸下');
 
   if (scene.toastT > 0) UI.drawToast(ctx, scene.w, scene.h, scene.toast);
   void bottom;
@@ -419,9 +445,9 @@ function onTouch(scene, x, y, phase) {
   }
   if (scene.eqBtn && UI.hitTest(scene.eqBtn, x, y)) {
     Audio.playClick();
-    PlayerData.toggleEquip(scene.selected);
-    scene.toast = '装备状态已更新';
-    scene.toastT = 1;
+    const r = PlayerData.toggleEquip(scene.selected) || {};
+    scene.toast = r.msg || (r.ok === false ? '无法操作' : '装备状态已更新');
+    scene.toastT = 1.5;
     return true;
   }
   return false;

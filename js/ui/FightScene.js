@@ -29,6 +29,9 @@ function mainChapterCount() {
 }
 
 function create(w, h, host) {
+  ['fight_jiantou', 'res/fighting/jiantou', 'fight_btn_green', 'chongzhi_0'].forEach((k) => {
+    if (Assets.hasKey(k)) Assets.getImage(k);
+  });
   const unlock = PlayerData.getRaw().chapterMax || 1;
   return {
     w,
@@ -317,105 +320,59 @@ function render(ctx, scene) {
     '#000'
   );
 
-  // —— 切关箭头：章节区偏下，内缩避开左右侧栏，高亮描边 ——
-  const arrowSize = S(scene.w, 80);
-  const cblClear = S(scene.w, 10) + S(scene.w, 68) + S(scene.w, 18);
-  const chapterMainSize = Math.min(140, scene.w * 0.34);
-  // 相对章节小怪中心再下移到卡面下方
-  const arrowY = chapterCy + chapterMainSize * 0.55 - arrowSize / 2;
-  const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 220);
-  const leftKey = Assets.hasKey('res/fighting/jiantou_1')
-    ? 'res/fighting/jiantou_1'
-    : Assets.hasKey('res_fighting_jiantou_1')
-      ? 'res_fighting_jiantou_1'
-      : 'fight_jiantou';
-  const rightKey = Assets.hasKey('res/fighting/jiantou_2')
-    ? 'res/fighting/jiantou_2'
-    : Assets.hasKey('res_fighting_jiantou_2')
-      ? 'res_fighting_jiantou_2'
-      : 'fight_jiantou';
+  // —— 切关箭头：对齐原作 Module_Fighting leftBtn/rightBtn ——
+  // 原作资源 res/fighting/jiantou（43×62），左键 scaleX=-1；无黄圈/描边
+  const arrowKey = Assets.hasKey('res/fighting/jiantou')
+    ? 'res/fighting/jiantou'
+    : Assets.hasKey('fight_jiantou')
+      ? 'fight_jiantou'
+      : 'res_fighting_jiantou';
+  const arrowW = S(scene.w, 64); // 略放大便于点按（原作图 43×62）
+  const arrowH = S(scene.w, 92);
+  const chapterMainSize = Math.min(168, scene.w * 0.4);
+  // 原作约在 boss 台座外侧、略偏下（设计坐标 left≈131, right≈647, y≈759）
+  const arrowCy = chapterCy + chapterMainSize * 0.22;
+  const sidePad = Math.max(S(scene.w, 28), scene.w * 0.06);
   scene.leftBtn = null;
   scene.rightBtn = null;
 
-  function drawChapterArrow(rect, key, pointLeft, enabled) {
-    const cx = rect.x + rect.w / 2;
-    const cy = rect.y + rect.h / 2;
-    const R = rect.w * 0.5;
+  function drawChapterArrow(rect, flipLeft) {
+    if (!Assets.hasKey(arrowKey)) return;
+    if (!Assets.isLoaded(arrowKey)) {
+      Assets.getImage(arrowKey);
+      return;
+    }
     ctx.save();
-    // 外圈高亮光晕
-    ctx.globalAlpha = enabled ? 0.25 + 0.45 * pulse : 0.15;
-    ctx.fillStyle = '#fff566';
-    ctx.beginPath();
-    ctx.arc(cx, cy, R + 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = enabled ? 1 : 0.4;
-    // 实心黄底 + 橙白描边
-    ctx.fillStyle = '#ffe566';
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ff6f00';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R - 4, 0, Math.PI * 2);
-    ctx.stroke();
-    // 资源箭头
-    const pad = rect.w * 0.2;
-    ctx.save();
-    if (pointLeft && key === 'fight_jiantou') {
-      ctx.translate(rect.x + rect.w - pad, rect.y + pad);
+    if (flipLeft) {
+      ctx.translate(rect.x + rect.w, rect.y);
       ctx.scale(-1, 1);
-      Assets.drawImage(ctx, key, 0, 0, rect.w - pad * 2, rect.h - pad * 2);
-    } else if (pointLeft) {
-      Assets.drawImage(ctx, key, rect.x + pad, rect.y + pad, rect.w - pad * 2, rect.h - pad * 2);
-    } else if (key === 'fight_jiantou') {
-      Assets.drawImage(ctx, key, rect.x + pad, rect.y + pad, rect.w - pad * 2, rect.h - pad * 2);
+      Assets.drawImage(ctx, arrowKey, 0, 0, rect.w, rect.h);
     } else {
-      Assets.drawImage(ctx, key, rect.x + pad, rect.y + pad, rect.w - pad * 2, rect.h - pad * 2);
+      Assets.drawImage(ctx, arrowKey, rect.x, rect.y, rect.w, rect.h);
     }
-    ctx.restore();
-    // 大号三角兜底，保证一定看得见
-    ctx.fillStyle = '#e65100';
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (pointLeft) {
-      ctx.moveTo(cx - R * 0.28, cy);
-      ctx.lineTo(cx + R * 0.22, cy - R * 0.32);
-      ctx.lineTo(cx + R * 0.22, cy + R * 0.32);
-    } else {
-      ctx.moveTo(cx + R * 0.28, cy);
-      ctx.lineTo(cx - R * 0.22, cy - R * 0.32);
-      ctx.lineTo(cx - R * 0.22, cy + R * 0.32);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
     ctx.restore();
   }
 
-  // 始终画出左右两键（首尾章禁用但仍可见）
-  scene.leftBtn = {
-    x: cblClear,
-    y: arrowY,
-    w: arrowSize,
-    h: arrowSize,
-  };
-  scene.rightBtn = {
-    x: scene.w - cblClear - arrowSize,
-    y: arrowY,
-    w: arrowSize,
-    h: arrowSize,
-  };
   const canLeft = scene.chapter > 1;
   const canRight = scene.chapter < maxBrowseChapter();
-  drawChapterArrow(scene.leftBtn, leftKey, true, canLeft);
-  drawChapterArrow(scene.rightBtn, rightKey, false, canRight);
-  if (!canLeft) scene.leftBtn = null;
-  if (!canRight) scene.rightBtn = null;
+  if (canLeft) {
+    scene.leftBtn = {
+      x: sidePad,
+      y: arrowCy - arrowH / 2,
+      w: arrowW,
+      h: arrowH,
+    };
+    drawChapterArrow(scene.leftBtn, true);
+  }
+  if (canRight) {
+    scene.rightBtn = {
+      x: scene.w - sidePad - arrowW,
+      y: arrowCy - arrowH / 2,
+      w: arrowW,
+      h: arrowH,
+    };
+    drawChapterArrow(scene.rightBtn, false);
+  }
 
   // —— 底部进度区 ——
   const progTop = mapTop + mapH + S(scene.w, 4);

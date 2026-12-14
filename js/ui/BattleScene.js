@@ -74,6 +74,13 @@ function create(w, h, chapter, diff, host) {
     preload.push(Assets.getWeaponIcon(wp.weaponId));
     (wp.bullets || []).forEach((meta) => preload.push(Assets.resolveBulletKey(meta.attackres)));
   });
+  // 关卡武器箱候选与常见副武器道具图，避免三选一弹窗先显示占位字
+  String((battle.level && battle.level.weaponChoose) || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .forEach((id) => preload.push(Assets.getWeaponIcon(id)));
+  for (let i = 1; i <= 34; i++) preload.push(Assets.getWeaponIcon(i));
   for (let i = 1; i <= 3; i++) {
     preload.push(`wall${battle.bgStyle}_${i}`);
     preload.push(`wall_wall${chapter}_${i}`);
@@ -283,7 +290,8 @@ function drawBattleHud(ctx, scene) {
     UI.drawRoundRect(ctx, scene.speedBtn.x, scene.speedBtn.y, 56, 36, 8);
     ctx.fill();
   }
-  const speedLabel = (b.timeScale || 1) >= 1.9 ? '2倍速' : '原速';
+  const ts = Math.round(b.timeScale || 1);
+  const speedLabel = ts >= 3 ? '3倍速' : ts >= 2 ? '2倍速' : '原速';
   UI.drawOutlinedText(ctx, speedLabel, 36, 104, 11, '#ffe566', 'center');
 
   UI.drawOutlinedText(ctx, `第${b.chapter}关:${name}`, scene.w / 2, 22, 14, '#fff', 'center');
@@ -297,9 +305,66 @@ function wordDiKey(quality) {
   return Assets.hasKey(k) ? k : 'res/word/di_1';
 }
 
+function preloadPickIcons(list, kind) {
+  (list || []).forEach((item) => {
+    const key =
+      kind === 'weapon'
+        ? Assets.getWeaponIcon(item && item.id)
+        : Assets.getWordIcon(item);
+    if (key && Assets.hasKey(key) && !Assets.isLoaded(key)) Assets.getImage(key);
+  });
+}
+
+function layoutWeaponPickButtons(scene) {
+  const skills = (scene.battle && scene.battle.weaponPick) || [];
+  const titleY = scene.h * 0.14;
+  const titleH = 40;
+  const cardW = Math.min(120, (scene.w - 40) / 3 - 6);
+  const cardH = cardW * 1.45;
+  const cardY = titleY + titleH + 36;
+  const startX = (scene.w - (cardW * Math.max(1, skills.length) + 8 * Math.max(0, skills.length - 1))) / 2;
+  scene.weaponBtns = skills.map((skill, i) => ({
+    x: startX + i * (cardW + 8),
+    y: cardY,
+    w: cardW,
+    h: cardH,
+    skill,
+  }));
+  return scene.weaponBtns;
+}
+
+function layoutWordPickButtons(scene) {
+  const words = (scene.battle && scene.battle.buffPick) || [];
+  const titleY = scene.h * 0.08;
+  const titleH = 40;
+  const biaoY = titleY + titleH + 10;
+  const cardW = Math.min(110, (scene.w - 40) / 3 - 6);
+  const cardH = cardW * (491 / 237);
+  const cardY = biaoY + 36;
+  const startX = (scene.w - (cardW * 3 + 16)) / 2;
+  scene.buffBtns = words.map((word, i) => ({
+    x: startX + i * (cardW + 8),
+    y: cardY,
+    w: cardW,
+    h: cardH,
+    word,
+  }));
+  const btnY = Math.min(cardY + cardH + 16, scene.h - 110);
+  scene.refreshBtn = { x: scene.w * 0.08, y: btnY, w: 140, h: 48 };
+  scene.getAllBtn = { x: scene.w * 0.52, y: btnY, w: 150, h: 48 };
+  return scene.buffBtns;
+}
+
+function ensurePickButtons(scene) {
+  const b = scene.battle;
+  if (b.weaponPick && b.weaponPick.length) layoutWeaponPickButtons(scene);
+  if (b.buffPick && b.buffPick.length) layoutWordPickButtons(scene);
+}
+
 function drawWeaponPick(ctx, scene) {
   const b = scene.battle;
   const skills = b.weaponPick || [];
+  preloadPickIcons(skills, 'weapon');
   ctx.fillStyle = 'rgba(0,0,0,0.72)';
   ctx.fillRect(0, 0, scene.w, scene.h);
 
@@ -316,24 +381,30 @@ function drawWeaponPick(ctx, scene) {
   }
   UI.drawOutlinedText(ctx, '宝箱·选择副武器', scene.w / 2, titleY + titleH / 2, 18, '#fff566', 'center');
 
-  scene.weaponBtns = [];
-  const cardW = Math.min(120, (scene.w - 40) / 3 - 6);
-  const cardH = cardW * 1.45;
-  const cardY = titleY + titleH + 36;
-  const startX = (scene.w - (cardW * skills.length + 8 * (skills.length - 1))) / 2;
-  skills.forEach((skill, i) => {
-    const x = startX + i * (cardW + 8);
-    const rect = { x, y: cardY, w: cardW, h: cardH, skill };
-    scene.weaponBtns.push(rect);
+  layoutWeaponPickButtons(scene);
+  scene.weaponBtns.forEach((rect) => {
+    const skill = rect.skill;
+    const x = rect.x;
+    const cardY = rect.y;
+    const cardW = rect.w;
+    const cardH = rect.h;
     const di = wordDiKey((skill && skill.quality) || 1);
-    if (Assets.hasKey(di)) Assets.drawImage(ctx, di, x, cardY, cardW, cardH);
-    else if (Assets.hasKey('diban_1')) Assets.drawImage(ctx, 'diban_1', x, cardY, cardW, cardH);
+    if (Assets.hasKey(di) && Assets.isLoaded(di)) Assets.drawImage(ctx, di, x, cardY, cardW, cardH);
+    else if (Assets.hasKey('diban_1') && Assets.isLoaded('diban_1')) Assets.drawImage(ctx, 'diban_1', x, cardY, cardW, cardH);
+    else if (Assets.hasKey(di)) Assets.getImage(di);
     const icon = Assets.getWeaponIcon(skill.id);
     const iconSize = cardW * 0.52;
-    if (icon && Assets.hasKey(icon)) {
-      Assets.drawImage(ctx, icon, x + (cardW - iconSize) / 2, cardY + cardH * 0.16, iconSize, iconSize);
+    const ix = x + (cardW - iconSize) / 2;
+    const iy = cardY + cardH * 0.16;
+    if (icon && Assets.hasKey(icon) && Assets.isLoaded(icon)) {
+      Assets.drawImageFit(ctx, icon, ix, iy, iconSize, iconSize);
+    } else if (icon && Assets.hasKey(icon)) {
+      Assets.getImage(icon);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      UI.drawRoundRect(ctx, ix, iy, iconSize, iconSize, 10);
+      ctx.fill();
     }
-    UI.drawOutlinedText(ctx, skill.skillname || '副武器', x + cardW / 2, cardY + cardH * 0.7, 13, '#fff', 'center');
+    UI.drawOutlinedText(ctx, skill.skillname || ('武器' + skill.id), x + cardW / 2, cardY + cardH * 0.7, 13, '#fff', 'center');
     UI.drawOutlinedText(ctx, `伤害 ${skill.skillAttack || '-'}`, x + cardW / 2, cardY + cardH * 0.84, 11, '#e0f7fa', 'center');
   });
 }
@@ -341,6 +412,7 @@ function drawWeaponPick(ctx, scene) {
 function drawWordPick(ctx, scene) {
   const b = scene.battle;
   const words = b.buffPick || [];
+  preloadPickIcons(words, 'word');
 
   ctx.fillStyle = 'rgba(0,0,0,0.72)';
   ctx.fillRect(0, 0, scene.w, scene.h);
@@ -377,21 +449,27 @@ function drawWordPick(ctx, scene) {
     bx += biaoW + gap;
   }
 
-  scene.buffBtns = [];
-  const cardW = Math.min(110, (scene.w - 40) / 3 - 6);
-  const cardH = cardW * (491 / 237);
-  const cardY = biaoY + 36;
-  const startX = (scene.w - (cardW * 3 + 16)) / 2;
-
-  words.forEach((word, i) => {
-    const x = startX + i * (cardW + 8);
-    const rect = { x, y: cardY, w: cardW, h: cardH, word };
-    scene.buffBtns.push(rect);
-    Assets.drawImage(ctx, wordDiKey(word.quality), x, cardY, cardW, cardH);
+  layoutWordPickButtons(scene);
+  scene.buffBtns.forEach((rect) => {
+    const word = rect.word;
+    const x = rect.x;
+    const cardY = rect.y;
+    const cardW = rect.w;
+    const cardH = rect.h;
+    const di = wordDiKey(word.quality);
+    if (Assets.hasKey(di) && Assets.isLoaded(di)) Assets.drawImage(ctx, di, x, cardY, cardW, cardH);
+    else if (Assets.hasKey(di)) Assets.getImage(di);
     const iconKey = Assets.getWordIcon(word);
     const iconSize = cardW * 0.42;
-    if (iconKey) {
-      Assets.drawImage(ctx, iconKey, x + (cardW - iconSize) / 2, cardY + cardH * 0.18, iconSize, iconSize);
+    const ix = x + (cardW - iconSize) / 2;
+    const iy = cardY + cardH * 0.18;
+    if (iconKey && Assets.hasKey(iconKey) && Assets.isLoaded(iconKey)) {
+      Assets.drawImageFit(ctx, iconKey, ix, iy, iconSize, iconSize);
+    } else if (iconKey && Assets.hasKey(iconKey)) {
+      Assets.getImage(iconKey);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      UI.drawRoundRect(ctx, ix, iy, iconSize, iconSize, 10);
+      ctx.fill();
     }
     const title = stripHtml(word.citiaobiaoti || '词条');
     const desc = stripHtml(word.citiaomiaoshu || word.citiaomiaoshu2 || '');
@@ -402,17 +480,15 @@ function drawWordPick(ctx, scene) {
     }
   });
 
-  const btnY = Math.min(cardY + cardH + 16, scene.h - 110);
+  const btnY = scene.refreshBtn.y;
   UI.drawOutlinedText(ctx, '更高概率出', scene.w * 0.28, btnY - 14, 11, '#fff', 'center');
   UI.drawOutlinedText(ctx, '高级词条', scene.w * 0.28 + 52, btnY - 14, 11, '#ffe566', 'left');
 
-  scene.refreshBtn = { x: scene.w * 0.08, y: btnY, w: 140, h: 48 };
   Assets.drawImage(ctx, 'fight_btn_blue', scene.refreshBtn.x, scene.refreshBtn.y, scene.refreshBtn.w, scene.refreshBtn.h);
   const freeLeft = b.wordRefreshLeft || 0;
   UI.drawOutlinedText(ctx, freeLeft > 0 ? '免费刷新' : '刷新', scene.refreshBtn.x + 70, scene.refreshBtn.y + 20, 15, '#fff', 'center');
   UI.drawOutlinedText(ctx, `剩余次数: ${freeLeft}次`, scene.refreshBtn.x + 70, scene.refreshBtn.y + 58, 11, '#fff', 'center');
 
-  scene.getAllBtn = { x: scene.w * 0.52, y: btnY, w: 150, h: 48 };
   Assets.drawImage(ctx, 'fight_btn_yellow', scene.getAllBtn.x, scene.getAllBtn.y, scene.getAllBtn.w, scene.getAllBtn.h);
   UI.drawOutlinedText(ctx, '获得全部', scene.getAllBtn.x + 75, scene.getAllBtn.y + 20, 15, '#fff', 'center');
   const allLeft = b.wordGetAllLeft || 0;
@@ -807,43 +883,103 @@ function render(ctx, scene) {
   }
 }
 
+function settleBattleEnd(scene) {
+  const b = scene.battle;
+  if (scene.ended) return false;
+  if (Combat.sanitizePickState) Combat.sanitizePickState(b);
+  if (b.buffPick || b.weaponPick) return false;
+  if (b.won) {
+    scene.ended = true;
+    Audio.playWin();
+    if (scene.host) scene.host.onBattleWin(b);
+    return true;
+  }
+  if (b.lost && b.revivesLeft <= 0) {
+    scene.ended = true;
+    Audio.playLose();
+    if (scene.host) scene.host.onBattleLose(b);
+    return true;
+  }
+  return false;
+}
+
+function pickNearestBtn(btns, x, y, force) {
+  if (!btns || !btns.length) return null;
+  let best = null;
+  let bestD = Infinity;
+  btns.forEach((btn) => {
+    const cx = btn.x + btn.w / 2;
+    const cy = btn.y + btn.h / 2;
+    const d = Math.hypot(x - cx, y - cy);
+    if (d < bestD) {
+      bestD = d;
+      best = btn;
+    }
+  });
+  if (!best) return null;
+  if (force) return best;
+  // 点在选卡纵带附近才兜底，避免误触底栏
+  const top = best.y - 24;
+  const bottom = best.y + best.h + 24;
+  if (y < top || y > bottom) return null;
+  return best;
+}
+
+function autoResolvePick(scene) {
+  const b = scene.battle;
+  if (!b || scene.ended) return false;
+  if (!b.weaponPick && !b.buffPick) return false;
+  ensurePickButtons(scene);
+  // 临时：优先拿碎片/道具数最多的武器或对应词条
+  if (!Combat.autoPickBest(b)) return false;
+  settleBattleEnd(scene);
+  return true;
+}
+
 function update(scene, dt) {
   const b = scene.battle;
   if (scene.ended) return;
   if (b.bossComingT > 0) {
     Combat.update(b, dt);
+    settleBattleEnd(scene);
     return;
   }
   if (!b.won && !b.lost && !b.buffPick && !b.weaponPick) {
     Combat.update(b, dt);
-    if (b.won) {
-      scene.ended = true;
-      Audio.playWin();
-      if (scene.host) scene.host.onBattleWin(b);
-    } else if (b.lost && b.revivesLeft <= 0) {
-      scene.ended = true;
-      Audio.playLose();
-      if (scene.host) scene.host.onBattleLose(b);
-    }
   } else if (b.buffPick || b.weaponPick) {
     (b.floatTexts || []).forEach((f) => {
       f.life -= dt;
       f.y += (f.vy || -40) * dt;
     });
     b.floatTexts = (b.floatTexts || []).filter((f) => f.life > 0);
+    // 临时：选卡暂停 2s 后自动获取（优先道具数多的武器/词条）
+    b.endPickTimer = (b.endPickTimer || 0) + dt;
+    if (b.endPickTimer >= 2) autoResolvePick(scene);
   }
+  // 最后一节怪开箱/词条时会先 pendingWin 再选卡；选完后必须在这里结算
+  settleBattleEnd(scene);
 }
 
 function onTouch(scene, x, y) {
   const b = scene.battle;
 
+  if (b.weaponPick || b.buffPick) ensurePickButtons(scene);
+
   if (b.weaponPick) {
+    let hit = null;
     for (const btn of scene.weaponBtns || []) {
       if (UI.hitTest(btn, x, y)) {
-        Audio.playClick();
-        Combat.applyWeaponPick(b, btn.skill);
-        return true;
+        hit = btn;
+        break;
       }
+    }
+    // 通关待结算时，任意点击都选中最近卡，避免点到遮罩空白处卡死
+    if (!hit) hit = pickNearestBtn(scene.weaponBtns, x, y, !!b.pendingWin);
+    if (!hit && b.pendingWin && scene.weaponBtns && scene.weaponBtns[0]) hit = scene.weaponBtns[0];
+    if (hit) {
+      Audio.playClick();
+      Combat.applyWeaponPick(b, hit.skill);
+      settleBattleEnd(scene);
     }
     return true;
   }
@@ -858,14 +994,23 @@ function onTouch(scene, x, y) {
     if (scene.getAllBtn && UI.hitTest(scene.getAllBtn, x, y)) {
       Audio.playClick();
       if ((b.wordGetAllLeft || 0) > 0) Combat.applyAllWordBuffs(b);
+      else if (b.buffPick && b.buffPick[0]) Combat.applyWordBuff(b, b.buffPick[0]);
+      settleBattleEnd(scene);
       return true;
     }
+    let hit = null;
     for (const btn of scene.buffBtns || []) {
       if (UI.hitTest(btn, x, y)) {
-        Audio.playClick();
-        Combat.applyWordBuff(b, btn.word);
-        return true;
+        hit = btn;
+        break;
       }
+    }
+    if (!hit) hit = pickNearestBtn(scene.buffBtns, x, y, !!b.pendingWin);
+    if (!hit && b.pendingWin && scene.buffBtns && scene.buffBtns[0]) hit = scene.buffBtns[0];
+    if (hit) {
+      Audio.playClick();
+      Combat.applyWordBuff(b, hit.word);
+      settleBattleEnd(scene);
     }
     return true;
   }
@@ -897,7 +1042,8 @@ function onTouch(scene, x, y) {
   }
   if (scene.speedBtn && UI.hitTest(scene.speedBtn, x, y)) {
     Audio.playClick();
-    b.timeScale = (b.timeScale || 1) >= 1.9 ? 1 : 2;
+    const cur = Math.round(b.timeScale || 1);
+    b.timeScale = cur >= 3 ? 1 : cur + 1;
     return true;
   }
 

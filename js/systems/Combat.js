@@ -7,10 +7,20 @@ const SEGMENT_RADIUS = 22;
 const PLAYER_Y_RATIO = 0.93;
 const FENCE_Y_RATIO = 0.86;
 const PATH_STEP = 50;
-const BODY_GAP = 40;
+/** 原作 DragonView.defaultdistance：相邻龙身节点间距（设计坐标） */
+const BODY_GAP_DESIGN = 40;
+const BODY_GAP = BODY_GAP_DESIGN;
 /** 原作 designResolution */
 const DESIGN_W = 750;
 const DESIGN_H = 1334;
+
+function canvasScale(width, height) {
+  return Math.min((width || DESIGN_W) / DESIGN_W, (height || DESIGN_H) / DESIGN_H) || 1;
+}
+
+function waveBodyGap(wave) {
+  return (wave && wave.bodyGap) || BODY_GAP_DESIGN;
+}
 
 /**
  * 原作模式1（底栏）：
@@ -47,6 +57,101 @@ function cocosToCanvas(pt, width, height) {
   };
 }
 
+function clampPathX(x, width, margin) {
+  return Math.max(margin, Math.min(width - margin, x));
+}
+
+/** 屏外加蛇形入场，拉长路线 */
+function prependSerpentine(pts, width, loops) {
+  const margin = 28;
+  const amp = width * 0.38;
+  const first = pts[0] || { x: width * 0.5, y: 0 };
+  const baseY = Math.min(first.y, 0) - 48;
+  const extra = [];
+  extra.push({ x: first.x, y: baseY - loops * 58 });
+  for (let r = 0; r < loops; r++) {
+    const y = baseY - (loops - 1 - r) * 58;
+    const dir = r % 2 === 0 ? 1 : -1;
+    extra.push({ x: clampPathX(width * 0.5 - amp * dir, width, margin), y });
+    extra.push({
+      x: clampPathX(width * 0.5 + amp * dir, width, margin),
+      y: y + 28,
+    });
+  }
+  return extra.concat(pts);
+}
+
+/** 中段插入横折，增加路径里程 */
+function injectSideDetours(pts, width, everyN) {
+  const margin = 28;
+  const amp = width * 0.3;
+  const step = Math.max(2, everyN | 0);
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    out.push(pts[i]);
+    if (i > 2 && i < pts.length - 2 && i % step === 0) {
+      const p = pts[i];
+      const dir = (i / step) % 2 === 0 ? 1 : -1;
+      out.push({ x: clampPathX(p.x + amp * dir, width, margin), y: p.y + 6 });
+      out.push({
+        x: clampPathX(p.x - amp * 0.45 * dir, width, margin),
+        y: p.y + 14,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * 拉长龙路线：以可见区横折为主，屏外只留很短入场，
+ * 避免开局龙头在屏外蛇形里爬很久。
+ */
+function lengthenDragonRoute(pts, width, height, fenceY, playerX, minLen) {
+  if (!pts || !pts.length) return pts || [];
+  const endX = playerX || width * 0.5;
+  const endY = fenceY - 6;
+  let core = pts.filter((p) => p.y < fenceY - 4);
+  if (!core.length) core = pts.slice();
+
+  const build = (loops, everyN) => {
+    // 屏外最多 1 圈，长度主要靠中段横折
+    let route = prependSerpentine(core, width, Math.min(1, loops));
+    route = injectSideDetours(route, width, everyN);
+    route.push({ x: endX, y: endY });
+    return route;
+  };
+
+  let everyN = 3;
+  let route = build(1, everyN);
+  let guard = 0;
+  const need = Math.max(0, minLen || 0);
+  while (need > 0 && pathLength(densifyPath(route)) < need && guard < 12) {
+    everyN = Math.max(2, everyN - (guard % 2 === 0 ? 1 : 0));
+    // 仍不够长时加密横折，而不是继续加屏外圈数
+    route = build(1, everyN);
+    if (pathLength(densifyPath(route)) < need) {
+      // 再叠一层横折
+      let core2 = route.filter((p) => p.y < fenceY - 4);
+      route = injectSideDetours(core2, width, 2);
+      route.push({ x: endX, y: endY });
+    }
+    guard += 1;
+  }
+  return route;
+}
+
+/** 开局直接从即将入屏处起步，跳过漫长屏外空跑 */
+function entryStartDist(path) {
+  if (!path || path.length < 2) return 0;
+  const total = pathLength(path);
+  const step = Math.max(12, total / 200);
+  for (let d = 0; d <= total; d += step) {
+    const p = pointOnPath(path, d);
+    if (p.y >= -36) return Math.max(0, d - 48);
+  }
+  return 0;
+}
+
 function loadOfficialWaypoints(pathId, wave, width, height, fenceY, playerX) {
   const loader = pathConfigIndex[String(pathId)];
   if (!loader) return null;
@@ -58,10 +163,8 @@ function loadOfficialWaypoints(pathId, wave, width, height, fenceY, playerX) {
   }
   const pts = raw[String(wave)] || raw[String(wave + 1)] || raw['0'] || raw['1'];
   if (!pts || !pts.length) return null;
-  const converted = pts.map((p) => cocosToCanvas(p, width, height));
-  // 对齐 DragonView：无 dragontagres 时追加玩家坐标为终点
-  converted.push({ x: playerX || width * 0.5, y: fenceY - 6 });
-  return converted;
+  // 只转坐标，终点与拉长统一交给 lengthenDragonRoute
+  return pts.map((p) => cocosToCanvas(p, width, height));
 }
 
 /** 无 pathConfig 时按关卡种子合成「从上进入 → 蛇形下压 → 终点贴玩家」的路线 */
@@ -75,10 +178,10 @@ function buildSyntheticWaypoints(width, height, fenceY, chapter, wave) {
   pts.push({ x: enterX + (wave % 2 === 0 ? -40 : 40), y: 40 });
 
   // 多圈蛇形下压（对齐截图：从头顶入场 → 折线逼近底栏墙）
-  const rows = 12;
+  const rows = 18;
   for (let r = 0; r < rows; r++) {
     const y = 40 + r * ((fenceY - 80) / rows);
-    const amp = width * (0.34 + (seed % 5) * 0.012);
+    const amp = width * (0.36 + (seed % 5) * 0.012);
     const dir = (r + wave) % 2 === 0 ? 1 : -1;
     const x1 = width * 0.5 - amp * dir;
     const x2 = width * 0.5 + amp * dir;
@@ -89,8 +192,6 @@ function buildSyntheticWaypoints(width, height, fenceY, chapter, wave) {
     });
     pts.push({ x: Math.max(margin, Math.min(width - margin, x2)), y: y + 22 });
   }
-  // 终点：玩家防线前（对齐原作追加玩家坐标）
-  pts.push({ x: width * 0.5, y: fenceY - 6 });
   return pts;
 }
 
@@ -147,34 +248,56 @@ function createBattle(chapter, difficulty, width, height) {
 
   const pathId = String((level && (level.dragonJsonId || level.id)) || chapter);
   const diff = difficulty | 0;
+  const scale = canvasScale(width, height);
+  const bodyGap = BODY_GAP_DESIGN * scale;
   const waves = dragonIds.map((id, wi) => {
     const info = Config.getDragonInfo(id) || {};
     const hpCsv = Config.parseCsvNums(info.hp || '');
-    // 对齐 DragonNewFenDun：段数 = allbody / cutbody（不是 hp 表全长）
+    // 原作：dragonChain 节点数 = allbody，分段血条数 = allbody/cutbody
+    // 以前只用分段数当身体 → 龙身只有原作约 1/cutbody，这里按 allbody 拉长
     const cutbody = Math.max(1, parseInt(info.cutbody, 10) || 5);
     const allbody = Math.max(cutbody, parseInt(info.allbody, 10) || hpCsv.length * cutbody);
-    const segmentCount = Math.max(1, Math.floor(allbody / cutbody));
+    const fenCount = Math.max(1, Math.floor(allbody / cutbody));
+    // 身体节点 = 分段数 × cutbody（≈ allbody），对齐原作 dragonChain 长度
+    const unitCount = fenCount * cutbody;
     // 难度系数：0 简单 dragonhp / 1 困难 dragonhpkunnan / 2 地狱 dragonhpdiyu
     const mult = Config.getDifficultyHpMult(level, diff);
     const easyMult = parseFloat(level && level.dragonhp) || 1;
     const skin = skinPad(info.dragonskin || 1);
-    const waypoints =
+    const rawWaypoints =
       loadOfficialWaypoints(pathId, wi, width, height, fenceY, width * 0.5) ||
       buildSyntheticWaypoints(width, height, fenceY, chapter, wi);
+    // 路线至少比龙身长一截，尾巴能完整入场
+    const bodyLen = Math.max(0, (unitCount - 1) * bodyGap);
+    const waypoints = lengthenDragonRoute(
+      rawWaypoints,
+      width,
+      height,
+      fenceY,
+      width * 0.5,
+      bodyLen * 1.2
+    );
     const path = densifyPath(waypoints);
+    const pathLen = pathLength(path);
+    const startDist = entryStartDist(path);
     // 对齐 DragonNewFenDun.init：
-    //   fenduanHp = dragoninfo.hp[i] * 难度系数
+    //   fenduanHp = dragoninfo.hp[fen] * 难度系数
     //   若结果为假值 → 100 * level.dragonhp
+    // 每个 fenduan 拆成 cutbody 个身体节点，总血量不变，身长 ≈ allbody * 40
     const segments = [];
-    for (let i = 0; i < segmentCount; i++) {
-      let fenduanHp = (hpCsv[i] || 0) * mult;
+    for (let i = 0; i < unitCount; i++) {
+      const fenIdx = Math.floor(i / cutbody);
+      const isFenTail = i % cutbody === cutbody - 1;
+      let fenduanHp = (hpCsv[fenIdx] || 0) * mult;
       if (!fenduanHp) fenduanHp = 100 * easyMult;
-      // 对齐原作 boxinfo / 地狱 boxinfo2：1无 2词条 3武器 4高级词条
-      const boxType = Config.resolveSegmentBoxType(info, i, diff);
+      const unitHp = fenduanHp / cutbody;
+      // 宝箱挂在每分段末节，避免同一 fenduan 开出多次
+      const boxType = isFenTail ? Config.resolveSegmentBoxType(info, fenIdx, diff) : 0;
       segments.push({
         index: i,
-        maxHp: fenduanHp,
-        hp: fenduanHp,
+        fenIndex: fenIdx,
+        maxHp: unitHp,
+        hp: unitHp,
         alive: true,
         x: path[0] ? path[0].x : width * 0.5,
         y: path[0] ? path[0].y : -40,
@@ -182,20 +305,24 @@ function createBattle(chapter, difficulty, width, height) {
         spotSeed: (i * 17 + 3) % 97,
         bodyKey: `ani_body_st_${skin}`,
         headKey: `ani_head_bd_${skin}`,
-        pathDist: -i * BODY_GAP,
+        pathDist: startDist - i * bodyGap,
         visible: false,
         dots: [],
       });
     }
+    // 玩法要求：三选一先出道具武器，再出加伤害词条（保持宝箱段位，只重排奖励类型）
+    prioritizeWeaponRewardOrder(segments);
     return {
       dragonId: id,
       info,
       skin,
       cutbody,
+      allbody: unitCount,
+      bodyGap,
       path,
-      pathLen: pathLength(path),
+      pathLen,
       segments,
-      headDist: 0,
+      headDist: startDist,
       bodySpeed: parseFloat(info.bodyspeed) || 1,
       active: wi === 0,
       done: false,
@@ -204,8 +331,20 @@ function createBattle(chapter, difficulty, width, height) {
 
   const attrs = PlayerData.computeAttributes();
   let equipped = (PlayerData.getRaw().equipped || []).map((id) => String(id)).filter(Boolean);
+  if (equipped.indexOf('1') < 0) equipped.unshift('1');
   if (!equipped.length) equipped = ['1'];
-  equipped = equipped.slice(0, Config.MAX_EQUIP_SLOTS);
+  // 保留主武器，超出槽位时裁副武器
+  while (equipped.length > Config.MAX_EQUIP_SLOTS) {
+    let drop = -1;
+    for (let i = equipped.length - 1; i >= 0; i--) {
+      if (equipped[i] !== '1') {
+        drop = i;
+        break;
+      }
+    }
+    if (drop < 0) break;
+    equipped.splice(drop, 1);
+  }
   const weapons = equipped.map((wid, wi) => makeWeaponSlot(wid, wi, equipped.length));
 
   const state = {
@@ -250,6 +389,8 @@ function createBattle(chapter, difficulty, width, height) {
     buffPick: null,
     weaponPick: null, // 宝箱开出的武器三选一
     boxRewardKind: null, // 'word' | 'weapon' | 'premium'
+    // 是否已开过局内武器箱（用于拦截“先词条后武器”）
+    weaponChestOpened: !waves.some((w) => (w.segments || []).some((s) => (s.boxType | 0) === 3)),
     revivesLeft: 3,
     won: false,
     lost: false,
@@ -318,18 +459,65 @@ function relayoutWeaponOffsets(state) {
  * 怪物宝箱（对齐 Item_Box / UI_GameWord.boxtype）：
  * 2 词条三选一；3 副武器三选一；4 高级词条三选一。
  */
+function preloadChoiceIcons(list, kind) {
+  const Assets = require('../core/Assets.js');
+  (list || []).forEach((item) => {
+    const key =
+      kind === 'weapon'
+        ? Assets.getWeaponIcon(item && item.id)
+        : Assets.getWordIcon(item);
+    if (key && Assets.hasKey(key)) Assets.getImage(key);
+  });
+}
+
+/** 段上宝箱类型重排：武器(3) → 普通词条(2) → 高级词条(4) */
+function prioritizeWeaponRewardOrder(segments) {
+  const rewardIdx = [];
+  for (let i = 0; i < (segments || []).length; i++) {
+    const t = segments[i].boxType | 0;
+    if (t === 2 || t === 3 || t === 4) rewardIdx.push(i);
+  }
+  if (rewardIdx.length < 2) return;
+  const types = rewardIdx.map((i) => segments[i].boxType | 0);
+  const rank = (t) => (t === 3 ? 0 : t === 2 ? 1 : 2);
+  types.sort((a, b) => rank(a) - rank(b));
+  rewardIdx.forEach((i, k) => {
+    segments[i].boxType = types[k];
+  });
+}
+
+function hasRemainingWeaponBoxes(state) {
+  return (state.waves || []).some((w) =>
+    (w.segments || []).some((s) => s.alive && (s.boxType | 0) === 3)
+  );
+}
+
+function openWeaponChest(state) {
+  const choices = rollWeaponChoices(state, 3);
+  if (choices.length) {
+    state.weaponPick = choices;
+    state.boxRewardKind = 'weapon';
+    state.paused = true;
+    state.endPickTimer = 0;
+    state.weaponChestOpened = true;
+    preloadChoiceIcons(choices, 'weapon');
+    return true;
+  }
+  // 无可选武器：武器阶段结束，允许后续伤害词条
+  state.weaponChestOpened = true;
+  return false;
+}
+
 function openSegmentBox(state, boxType) {
   if (state.buffPick || state.weaponPick) return false;
-  const t = boxType | 0;
+  let t = boxType | 0;
+  // 尚未开过武器箱时，词条/高级词条先改开武器（兜底表数据顺序）
+  if ((t === 2 || t === 4) && !state.weaponChestOpened) {
+    if (openWeaponChest(state)) return true;
+    // 已无武器可选，继续按原类型发词条
+  }
   if (t === 3) {
-    const choices = rollWeaponChoices(state, 3);
-    if (choices.length) {
-      state.weaponPick = choices;
-      state.boxRewardKind = 'weapon';
-      state.paused = true;
-      return true;
-    }
-    // 无可选武器时退回词条
+    if (openWeaponChest(state)) return true;
     state.boxRewardKind = 'word';
     return offerWordCards(state);
   }
@@ -357,59 +545,72 @@ function offerBulletWords(state) {
   }
   state.buffPick = picks;
   state.paused = true;
+  state.endPickTimer = 0;
   return true;
+}
+
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = arr[i];
+    arr[i] = arr[j];
+    arr[j] = t;
+  }
+  return arr;
 }
 
 function rollWeaponChoices(state, count) {
   const owned = new Set((state.weapons || []).map((w) => String(w.weaponId)));
-  let pool = Config.parseCsvNums((state.level && state.level.weaponChoose) || '')
+  // 部分关卡 weaponChoose 为空（如第3关），用通用副武器池兜底，避免武器箱变成空停顿
+  const configured = Config.parseCsvNums((state.level && state.level.weaponChoose) || '');
+  const fallback = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 18, 19, 21, 22, 23, 24, 25, 26, 27];
+  let pool = (configured.length ? configured : fallback)
     .map(String)
     .filter((id) => id && !owned.has(id) && Config.getSkill(id));
   if (pool.length < count) {
     const extra = (Config.getAllWeapons() || [])
       .map((s) => String(s.id))
-      .filter((id) => id && !owned.has(id) && !pool.includes(id));
-    // 打乱补足
-    for (let i = extra.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = extra[i];
-      extra[i] = extra[j];
-      extra[j] = t;
-    }
+      .filter((id) => id && !owned.has(id) && !pool.includes(id) && id !== '1');
+    shuffleInPlace(extra);
     pool = pool.concat(extra);
   }
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const t = pool[i];
-    pool[i] = pool[j];
-    pool[j] = t;
-  }
+  shuffleInPlace(pool);
   return pool.slice(0, count).map((id) => Config.getSkill(id)).filter(Boolean);
 }
 
 function applyWeaponPick(state, skill) {
-  if (!skill) return false;
-  const wid = String(skill.id);
-  if ((state.weapons || []).some((w) => String(w.weaponId) === wid)) {
-    state.weaponPick = null;
-    state.paused = false;
+  if (!skill) {
+    clearPickState(state);
     return false;
   }
-  // 局内立即装备，并解锁写入存档（槽位上限与仓库一致）
+  const wid = String(skill.id);
+  if ((state.weapons || []).some((w) => String(w.weaponId) === wid)) {
+    clearPickState(state);
+    return false;
+  }
+  // 局内立即装备，并解锁写入存档（槽位上限与仓库一致；绝不挤掉主武器药丸）
   const raw = PlayerData.getRaw();
   raw.weapons[wid] = raw.weapons[wid] || { level: 0, unlocked: true };
   raw.weapons[wid].unlocked = true;
-  raw.equipped = raw.equipped || [];
-  if (raw.equipped.indexOf(wid) < 0) {
-    if (raw.equipped.length >= Config.MAX_EQUIP_SLOTS) raw.equipped.shift();
-    raw.equipped.push(wid);
+  let eq = (raw.equipped || []).map(String);
+  if (eq.indexOf('1') < 0) eq.unshift('1');
+  if (eq.indexOf(wid) < 0) {
+    if (eq.length >= Config.MAX_EQUIP_SLOTS) {
+      for (let i = 0; i < eq.length; i++) {
+        if (eq[i] !== '1') {
+          eq.splice(i, 1);
+          break;
+        }
+      }
+    }
+    if (eq.length < Config.MAX_EQUIP_SLOTS) eq.push(wid);
   }
+  raw.equipped = eq;
   PlayerData.save();
   state.weapons.push(makeWeaponSlot(wid, state.weapons.length, state.weapons.length + 1));
+  state.weaponChestOpened = true;
   relayoutWeaponOffsets(state);
-  state.weaponPick = null;
-  state.boxRewardKind = null;
-  state.paused = false;
+  clearPickState(state);
   pushFloat(state, state.playerX, state.playerY - 60, `获得 ${skill.skillname || '副武器'}`, '#ffe566');
   return true;
 }
@@ -433,6 +634,8 @@ function offerWordCards(state) {
   if (!picks.length) return false;
   state.buffPick = picks;
   state.paused = true;
+  state.endPickTimer = 0;
+  preloadChoiceIcons(picks, 'word');
   return true;
 }
 
@@ -508,19 +711,15 @@ function applyWordEffect(state, word) {
 }
 
 function applyWordBuff(state, word) {
-  applyWordEffect(state, word);
-  state.buffPick = null;
-  state.boxRewardKind = null;
-  state.paused = false;
+  if (word) applyWordEffect(state, word);
+  clearPickState(state);
 }
 
 function applyAllWordBuffs(state) {
   if (!state.buffPick || (state.wordGetAllLeft || 0) <= 0) return false;
   state.buffPick.forEach((w) => applyWordEffect(state, w));
-  state.buffPick = null;
-  state.boxRewardKind = null;
-  state.paused = false;
   state.wordGetAllLeft -= 1;
+  clearPickState(state);
   return true;
 }
 
@@ -534,10 +733,13 @@ function refreshWordPick(state) {
   const picks = Config.getRandomWords(3, state.difficulty, state.wordHighQuality, opts);
   if (!picks.length) return false;
   state.buffPick = picks;
+  state.endPickTimer = 0;
   return true;
 }
 
 function maybeOfferWords(state) {
+  // 先选完场上武器箱，再弹击杀伤害词条
+  if (!state.weaponChestOpened || hasRemainingWeaponBoxes(state)) return;
   const every = 4;
   if (state.killsSinceBuff < every) return;
   state.killsSinceBuff = 0;
@@ -572,12 +774,85 @@ function advanceWaveOrWin(state) {
   if (next < state.waves.length) {
     state.waveIndex = next;
     state.waves[next].active = true;
-    state.waves[next].headDist = 0;
+    state.waves[next].headDist = entryStartDist(state.waves[next].path);
     state.bossComingT = 1.0;
     syncActiveSegments(state);
     return;
   }
+  // 若还在选词条/武器，先记 pendingWin，避免选完后卡在已 won 的战场
+  if (state.buffPick || state.weaponPick) {
+    state.pendingWin = true;
+    return;
+  }
+  state.pendingWin = false;
   state.won = true;
+}
+
+function allSegmentsDead(state) {
+  return !!(state && state.waves && !state.waves.some((w) => w.segments.some((s) => s.alive)));
+}
+
+function resolvePendingWin(state) {
+  if (!state) return false;
+  if (state.buffPick || state.weaponPick) return false;
+  if (state.pendingWin || allSegmentsDead(state)) {
+    if (allSegmentsDead(state)) {
+      state.pendingWin = false;
+      state.won = true;
+      state.paused = false;
+      return true;
+    }
+  }
+  if (state.pendingWin) {
+    state.pendingWin = false;
+  }
+  return false;
+}
+
+function clearPickState(state) {
+  state.buffPick = null;
+  state.weaponPick = null;
+  state.boxRewardKind = null;
+  state.paused = false;
+  state.endPickTimer = 0;
+  resolvePendingWin(state);
+}
+
+/** 临时自动选卡：优先选背包碎片/道具数最多的武器（或该武器对应词条） */
+function propCountForPick(item, kind) {
+  if (!item) return 0;
+  const raw = kind === 'weapon' ? item.id : item.weaponId;
+  const id = parseInt(raw, 10);
+  if (!(id > 0) || id === 999) return 0;
+  return PlayerData.getProp(id) || 0;
+}
+
+function pickBestByPropCount(list, kind) {
+  if (!list || !list.length) return null;
+  let best = list[0];
+  let bestCount = -1;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    const c = propCountForPick(item, kind);
+    if (c > bestCount) {
+      bestCount = c;
+      best = item;
+    }
+  }
+  return best;
+}
+
+/** 暂停选卡超时：自动拿道具数最多的一张 */
+function autoPickBest(state) {
+  if (!state) return false;
+  if (state.weaponPick && state.weaponPick.length) {
+    return applyWeaponPick(state, pickBestByPropCount(state.weaponPick, 'weapon'));
+  }
+  if (state.buffPick && state.buffPick.length) {
+    applyWordBuff(state, pickBestByPropCount(state.buffPick, 'word'));
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -602,13 +877,15 @@ function retreatFrontToAlive(wave, deadSeg) {
     if (s.alive && s.index < deadSeg.index) frontCount += 1;
   }
   // behind 将成为整列第 frontCount 号位（头=0）
-  const anchorDist = Number.isFinite(behind.pathDist) ? behind.pathDist : wave.headDist - BODY_GAP;
-  wave.headDist = Math.max(0, anchorDist + frontCount * BODY_GAP);
+  const gap = waveBodyGap(wave);
+  const anchorDist = Number.isFinite(behind.pathDist) ? behind.pathDist : wave.headDist - gap;
+  wave.headDist = Math.max(0, anchorDist + frontCount * gap);
 }
 
 function layoutWaveSegments(wave, state) {
   const head = wave.segments.find((s) => s.alive);
   if (!head) return null;
+  const gap = waveBodyGap(wave);
 
   const at = pointOnPath(wave.path, wave.headDist);
   head.x = at.x;
@@ -623,7 +900,7 @@ function layoutWaveSegments(wave, state) {
     if (s === head) return;
     slot += 1;
     s.slot = slot;
-    const dist = wave.headDist - slot * BODY_GAP;
+    const dist = wave.headDist - slot * gap;
     if (dist < 0) {
       s.visible = false;
       s.x = wave.path[0].x;
@@ -642,7 +919,11 @@ function layoutWaveSegments(wave, state) {
 
 function updateWaveMotion(state, wave, dt) {
   // 原作每帧移动 bodyspeed 像素（约 60fps）→ 折合 bodyspeed*60 px/s
-  const v = Math.max(0.3, wave.bodySpeed * 60 * (state.speedMul || 1));
+  // 入屏前加速（对齐原作 isCha 追赶），避免龙头在屏外爬很久
+  const headLive = (wave.segments || []).find((s) => s.alive);
+  const entering = !headLive || headLive.y < 72;
+  const entryMul = entering ? 3.2 : 1;
+  const v = Math.max(0.3, wave.bodySpeed * 60 * (state.speedMul || 1) * entryMul);
   wave.headDist += v * dt;
 
   if (!wave.segments.some((s) => s.alive)) {
@@ -674,7 +955,21 @@ function applySegmentDamage(s, dmg) {
   return Math.max(0, dealt);
 }
 
+function sanitizePickState(state) {
+  if (state.weaponPick && (!Array.isArray(state.weaponPick) || !state.weaponPick.length)) {
+    state.weaponPick = null;
+  }
+  if (state.buffPick && (!Array.isArray(state.buffPick) || !state.buffPick.length)) {
+    state.buffPick = null;
+  }
+  if (state.paused && !state.buffPick && !state.weaponPick && !state.pausedByUser) {
+    state.paused = false;
+  }
+  resolvePendingWin(state);
+}
+
 function update(state, dt) {
+  sanitizePickState(state);
   if (state.bossComingT > 0) {
     state.bossComingT -= dt;
     return;
@@ -944,11 +1239,13 @@ function onSegmentKilled(state, s) {
     opened = openSegmentBox(state, s.boxType);
     pushFloat(state, s.x, s.y - 24, s.boxType === 3 ? '武器箱!' : '宝箱!', '#ffd54f');
   }
-  if (!opened) {
+  const cleared = state.segments.every((seg) => !seg.alive);
+  // 最后一节怪不要再额外弹“每N击词条”，否则通关时选卡点偏会卡死
+  if (!opened && !cleared) {
     state.killsSinceBuff++;
     maybeOfferWords(state);
   }
-  if (state.segments.every((seg) => !seg.alive)) {
+  if (cleared) {
     advanceWaveOrWin(state);
   }
 }
@@ -978,10 +1275,14 @@ module.exports = {
   applyAllWordBuffs,
   refreshWordPick,
   applyWeaponPick,
+  autoPickBest,
+  pickBestByPropCount,
   openSegmentBox,
   getProgress,
   getAliveHp,
   finishRewards,
+  sanitizePickState,
+  resolvePendingWin,
   SEGMENT_RADIUS,
   PLAYER_Y_RATIO,
   FENCE_Y_RATIO,

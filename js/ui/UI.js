@@ -122,90 +122,107 @@ function hitTest(rect, x, y) {
   return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
 }
 
+/** 只画已加载原作图，未加载时拉图且不画彩色占位块 */
+function drawHallSprite(ctx, key, x, y, w, h) {
+  if (!key || !Assets.hasKey(key)) return false;
+  if (!Assets.isLoaded(key)) {
+    Assets.getImage(key);
+    return false;
+  }
+  return Assets.drawImage(ctx, key, x, y, w, h);
+}
+
+function hallCurrencyBarKey() {
+  // 短键 d_3 误指转盘图；大厅货币槽必须用 ui_hall 的 d_3
+  if (Assets.hasKey('res_ui_hall_icon_d_3')) return 'res_ui_hall_icon_d_3';
+  if (Assets.hasKey('res/ui/hall/icon/d_3')) return 'res/ui/hall/icon/d_3';
+  return 'd_3';
+}
+
 /**
- * 对齐原作大厅顶栏（设计宽 750）：
- * 左 d_touxiang 头像 + d_denjidi 战力条；右 d_5 货币底板 × 体力/金/钻/点券
+ * 对齐原作 UI_Hall.top（设计宽 750）：
+ * - biaotiDiNode：通栏切片 d_4（无纯色 fillRect）
+ * - 左 d_touxiang 头像 + d_denjidi 战力
+ * - 货币槽统一 icon_d_3 + d_2/d_1 加号（不是 d_5）
  */
 function drawTopBar(ctx, w, props, cap) {
   const s = w / 750;
-  const barH = Math.round(96 * s);
+  const barH = Math.round(100 * s);
 
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(0, 0, w, barH);
+  // 原作顶栏无纯色底：只有切片 biaotiDi（d_4 拉成通栏）
+  const diH = Math.round(86 * s);
+  const diY = Math.round(14 * s);
+  drawHallSprite(ctx, 'd_4', Math.round(-8 * s), diY, w + Math.round(16 * s), diH);
 
-  // 头像框
-  const av = Math.round(78 * s);
-  const avX = Math.round(10 * s);
-  const avY = Math.round(8 * s);
-  if (Assets.hasKey('d_4')) {
-    Assets.drawImage(ctx, 'd_4', avX - 2, avY - 2, av + 4, av + 4);
-  }
-  const face = Assets.hasKey('d_touxiang') ? 'd_touxiang' : 'role_1';
-  Assets.drawImage(ctx, face, avX, avY, av, av);
+  // 头像（自带木框，不再叠 d_4 色块）
+  const av = Math.round(90 * s);
+  const avX = Math.round(8 * s);
+  const avY = Math.round(4 * s);
+  drawHallSprite(ctx, 'd_touxiang', avX, avY, av, av);
 
-  // 战力条（头像下方偏右）
-  const zlW = Math.round(160 * s);
+  // 头像侧铭牌 d_5 + 战力（原作 headDiNode / levelLabel）
+  const plateW = Math.round(200 * s);
+  const plateH = Math.round(56 * s);
+  const plateX = avX + Math.round(48 * s);
+  const plateY = avY + av - plateH + Math.round(6 * s);
+  drawHallSprite(ctx, 'd_5', plateX, plateY, plateW, plateH);
+  const zlW = Math.round(110 * s);
   const zlH = Math.round(28 * s);
-  const zlX = avX + Math.round(4 * s);
-  const zlY = avY + av - Math.round(6 * s);
-  if (Assets.hasKey('d_denjidi')) {
-    Assets.drawImage(ctx, 'd_denjidi', zlX, zlY, zlW, zlH);
-  }
-  if (Assets.hasKey('d_denji')) {
-    Assets.drawImage(ctx, 'd_denji', zlX + Math.round(4 * s), zlY + Math.round(2 * s), Math.round(22 * s), Math.round(22 * s));
-  }
+  const zlX = plateX + Math.round(10 * s);
+  const zlY = plateY + Math.round(12 * s);
+  drawHallSprite(ctx, 'd_denjidi', zlX, zlY, zlW, zlH);
+  drawHallSprite(ctx, 'd_denji', zlX + Math.round(3 * s), zlY + Math.round(3 * s), Math.round(22 * s), Math.round(22 * s));
   drawOutlinedText(
     ctx,
     String(props.zhanLi != null ? props.zhanLi : 0),
-    zlX + Math.round(30 * s),
+    zlX + Math.round(28 * s),
     zlY + zlH / 2,
-    Math.max(11, Math.round(18 * s)),
+    Math.max(11, Math.round(15 * s)),
     '#fff566',
     'left',
     '#000'
   );
 
-  // 货币槽：设计上约 4 格靠右
+  // 货币：原作 power/gold/zuan/mianGuang，底板均为 icon_d_3
+  const barKey = hallCurrencyBarKey();
   const items = [
-    { key: Assets.hasKey('tili_1') ? 'tili_1' : Assets.getPropIcon(1003), val: `${props.stamina}/${cap}`, color: '#e8ffe8' },
-    { key: Assets.getPropIcon(1001), val: props.gold, color: '#ffe566' },
-    { key: Assets.hasKey('icon_dyZuanShi') ? 'icon_dyZuanShi' : Assets.getPropIcon(1002), val: props.diamond, color: '#e0f4ff' },
-    { key: Assets.getPropIcon(1004), val: props.ticket != null ? props.ticket : 0, color: '#fff0b0' },
+    { icon: 'prop_1003', val: `${props.stamina}/${cap}`, w: 120 },
+    { icon: 'prop_1001', val: props.gold, w: 160 },
+    { icon: 'prop_1002', val: props.diamond, w: 120 },
+    { icon: Assets.hasKey('mianGuangIcon') ? 'mianGuangIcon' : 'prop_1004', val: props.ticket != null ? props.ticket : 0, w: 120 },
   ];
-  const slotW = Math.round(118 * s);
-  const slotH = Math.round(44 * s);
-  const slotY = Math.round(12 * s);
+  // 设计坐标：power 175、gold 345、zuan 515、mian 665（相对左侧）
+  const centers = [175, 345, 515, 665];
   items.forEach((it, i) => {
-    const bx = w - Math.round(12 * s) - (4 - i) * (slotW + Math.round(6 * s));
-    if (Assets.hasKey('d_5')) {
-      Assets.drawImage(ctx, 'd_5', bx, slotY, slotW, slotH);
-    } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      drawRoundRect(ctx, bx, slotY, slotW, slotH, 12);
-      ctx.fill();
-    }
+    const slotW = Math.round(it.w * s);
+    const slotH = Math.round(37 * s);
+    const cx = Math.round(centers[i] * s);
+    const bx = cx - slotW / 2;
+    const slotY = Math.round((100 * s - slotH) / 2);
+    drawHallSprite(ctx, barKey, bx, slotY, slotW, slotH);
     const ik = Math.round(28 * s);
-    Assets.drawImageFit(ctx, it.key, bx + Math.round(6 * s), slotY + (slotH - ik) / 2, ik, ik);
+    if (Assets.hasKey(it.icon) && Assets.isLoaded(it.icon)) {
+      Assets.drawImageFit(ctx, it.icon, bx + Math.round(6 * s), slotY + (slotH - ik) / 2, ik, ik);
+    } else if (Assets.hasKey(it.icon)) {
+      Assets.getImage(it.icon);
+    }
     drawOutlinedText(
       ctx,
       String(it.val),
-      bx + Math.round(38 * s),
+      bx + Math.round(36 * s),
       slotY + slotH / 2,
-      Math.max(11, Math.round(16 * s)),
-      it.color,
+      Math.max(11, Math.round(15 * s)),
+      '#ffffff',
       'left',
       '#000'
     );
-    drawOutlinedText(
-      ctx,
-      '+',
-      bx + slotW - Math.round(14 * s),
-      slotY + slotH / 2,
-      Math.max(12, Math.round(18 * s)),
-      '#fff',
-      'left',
-      '#000'
-    );
+    // 加号按钮 d_2 + d_1
+    const addW = Math.round(28 * s);
+    const addH = Math.round(30 * s);
+    const ax = bx + slotW - addW - Math.round(4 * s);
+    const ay = slotY + (slotH - addH) / 2;
+    drawHallSprite(ctx, 'd_2', ax, ay, addW, addH);
+    drawHallSprite(ctx, 'd_1', ax + Math.round(4 * s), ay + Math.round(5 * s), Math.round(20 * s), Math.round(20 * s));
   });
 
   return barH;
@@ -217,13 +234,11 @@ function drawTabs(ctx, w, h, tabs, active, icons) {
   const y = h - tabH;
   const tw = w / tabs.length;
 
-  // 底栏浅色托底
-  ctx.fillStyle = 'rgba(90, 130, 160, 0.92)';
-  ctx.fillRect(0, y, w, tabH);
-  if (Assets.hasKey('Toolbar_0')) {
-    for (let i = 0; i < tabs.length; i++) {
-      Assets.drawImage(ctx, 'Toolbar_0', i * tw, y, tw, tabH);
-    }
+  // 原作底栏用 Toolbar_0 通栏，不用独立色块托底
+  if (!drawHallSprite(ctx, 'Toolbar_0', 0, y, w, tabH)) {
+    // 图未就绪时用接近原作的深色，避免蓝灰色块
+    ctx.fillStyle = '#1a1216';
+    ctx.fillRect(0, y, w, tabH);
   }
 
   tabs.forEach((name, i) => {
@@ -232,15 +247,24 @@ function drawTabs(ctx, w, h, tabs, active, icons) {
     const plateH = Math.round(86 * s);
     const ix = cx - plateW / 2;
     const iy = y + Math.round(4 * s);
-    if (i === active && Assets.hasKey('Toolbar_select')) {
-      Assets.drawImage(ctx, 'Toolbar_select', ix, iy, plateW, plateH);
-    } else if (Assets.hasKey('Toolbar_1')) {
-      Assets.drawImage(ctx, 'Toolbar_1', ix + Math.round(6 * s), iy + Math.round(6 * s), plateW - Math.round(12 * s), plateH - Math.round(8 * s));
+    if (i === active) {
+      drawHallSprite(ctx, 'Toolbar_select', ix, iy, plateW, plateH);
+    } else {
+      drawHallSprite(
+        ctx,
+        'Toolbar_1',
+        ix + Math.round(6 * s),
+        iy + Math.round(6 * s),
+        plateW - Math.round(12 * s),
+        plateH - Math.round(8 * s)
+      );
     }
     const iconKey = icons && icons[i];
-    if (iconKey) {
+    if (iconKey && Assets.hasKey(iconKey) && Assets.isLoaded(iconKey)) {
       const iw = Math.round(48 * s);
       Assets.drawImageFit(ctx, iconKey, cx - iw / 2, iy + Math.round(10 * s), iw, iw);
+    } else if (iconKey && Assets.hasKey(iconKey)) {
+      Assets.getImage(iconKey);
     }
     drawOutlinedText(
       ctx,

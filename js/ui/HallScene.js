@@ -116,7 +116,31 @@ function layoutSideButtons(hall) {
   hall.moreItems = more;
 }
 
+function preloadHallChrome() {
+  [
+    'bg',
+    'd_touxiang',
+    'd_4',
+    'd_5',
+    'd_denjidi',
+    'd_denji',
+    'd_1',
+    'd_2',
+    'res_ui_hall_icon_d_3',
+    'Toolbar_0',
+    'Toolbar_1',
+    'Toolbar_select',
+    'prop_1001',
+    'prop_1002',
+    'prop_1003',
+    'mianGuangIcon',
+  ].forEach((k) => {
+    if (Assets.hasKey(k)) Assets.getImage(k);
+  });
+}
+
 function create(w, h, host) {
+  preloadHallChrome();
   const hall = {
     w,
     h,
@@ -499,7 +523,7 @@ function onTouch(hall, x, y, phase) {
   phase = phase || 'end';
   if (phase === 'start' || phase === 'move') {
     if (hall.popup || hall.showMore) return false;
-    if ((hall.tab === 0 || hall.tab === 3) && hall.mod && hall.sub && hall.mod.onTouch) {
+    if ((hall.tab === 0 || hall.tab === 3 || hall.tab === 4) && hall.mod && hall.sub && hall.mod.onTouch) {
       return hall.mod.onTouch(hall.sub, x, y, phase);
     }
     return false;

@@ -220,10 +220,13 @@ function drawImage(ctx, key, x, y, w, h) {
   ctx.font = `10px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  // 词条/副武器图标未加载时，不显示 skill_xxxx 资源名
+  // 图标未加载时不刷 skill_/wuqi_ 资源名；异步拉图后下一帧会正常显示
   const raw = String(key || '');
-  const label = /(^|\/)skill_/.test(raw) ? '副武器' : raw.slice(0, 8);
-  ctx.fillText(label, x + w / 2, y + h / 2);
+  if (/(^|\/)(skill_|wuqi_|prop_)/.test(raw) || raw.indexOf('res/prop/wuqi') === 0) {
+    getImage(key);
+  } else {
+    ctx.fillText(raw.slice(0, 8), x + w / 2, y + h / 2);
+  }
   ctx.restore();
   return false;
 }
@@ -302,7 +305,13 @@ function getPropIcon(propId) {
 }
 
 function getWeaponIcon(id) {
-  return 'wuqi_' + id;
+  const wid = String(id || '').trim();
+  if (!wid) return 'wuqi_1';
+  const keys = ['wuqi_' + wid, 'res/prop/wuqi_' + wid, 'res/prop/wuqi/' + wid];
+  for (let i = 0; i < keys.length; i++) {
+    if (hasKey(keys[i])) return keys[i];
+  }
+  return 'wuqi_' + wid;
 }
 
 function getMonsterIcon(nameOrId) {
@@ -332,6 +341,12 @@ function getCollectibleIcon(id) {
 
 function getWordIcon(word) {
   if (!word) return hasKey('skill_0001') ? 'skill_0001' : null;
+  // 武器专属词条优先显示对应副武器道具图，避免 skill_ 未加载时只剩「副武器」占位字
+  const wid = String(word.weaponId || '').trim();
+  if (wid && wid !== '-1' && wid !== '999') {
+    const weaponIcon = getWeaponIcon(wid);
+    if (weaponIcon && hasKey(weaponIcon)) return weaponIcon;
+  }
   const ic = String(word.icon || word.Icon || '');
   if (!ic) return hasKey('skill_0001') ? 'skill_0001' : null;
   // dragonword.icon 多为 skill_1002；assetMap 同时有 skill_ / 纯数字 / res/gameWord/ 三种 key

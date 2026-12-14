@@ -269,11 +269,15 @@ function loop() {
 
   if (!ctx) return;
   ctx.save();
+  // update 可能在同帧切到 result（通关/失败结算），render 必须按最新 mode 分支
   if (mode === 'hall' && hall) {
     HallScene.update(hall, dt);
-    HallScene.render(ctx, hall);
   } else if (mode === 'battle' && battle) {
     BattleScene.update(battle, dt);
+  }
+  if (mode === 'hall' && hall) {
+    HallScene.render(ctx, hall);
+  } else if (mode === 'battle' && battle) {
     BattleScene.render(ctx, battle);
   } else if (mode === 'result' && result) {
     ResultScene.render(ctx, result);

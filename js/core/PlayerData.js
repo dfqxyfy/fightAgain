@@ -1,6 +1,40 @@
 const Config = require('./Config.js');
 
 const SAVE_KEY = 'fightAgain_save';
+/** 主武器药丸：默认装备且不可卸下（对齐原作 小爱心/药丸） */
+const MAIN_WEAPON_ID = '1';
+
+function ensureMainWeaponEquipped(list) {
+  const eq = (list || []).map(String).filter(Boolean);
+  if (eq.indexOf(MAIN_WEAPON_ID) < 0) eq.unshift(MAIN_WEAPON_ID);
+  // 主武器始终保留；超出槽位时只踢副武器
+  while (eq.length > Config.MAX_EQUIP_SLOTS) {
+    let drop = -1;
+    for (let i = eq.length - 1; i >= 0; i--) {
+      if (eq[i] !== MAIN_WEAPON_ID) {
+        drop = i;
+        break;
+      }
+    }
+    if (drop < 0) break;
+    eq.splice(drop, 1);
+  }
+  return eq;
+}
+
+/** 满槽时腾出一个副武器位，绝不挤掉药丸 */
+function makeRoomForEquip(eq, wid) {
+  const list = (eq || []).map(String);
+  if (list.indexOf(String(wid)) >= 0) return list;
+  if (list.length < Config.MAX_EQUIP_SLOTS) return list;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] !== MAIN_WEAPON_ID) {
+      list.splice(i, 1);
+      return list;
+    }
+  }
+  return list;
+}
 
 /** 对齐 FirstGift + 藏品默认 Lv.1；道具只发 levelUpReward(1) */
 function buildFirstGiftState() {
@@ -24,7 +58,7 @@ function buildFirstGiftState() {
       });
   }
   props[Config.PROP.STAMINA] = Config.getConfigNum('maxPower', 30);
-  (Config.tables.collectibles || []).forEach((c) => {
+  (Config.tables.dragonchangpin || Config.tables.collectibles || []).forEach((c) => {
     collectibles[String(c.id)] = 1;
   });
   return { props, weapons, equipped, collectibles };
@@ -108,13 +142,19 @@ function init(wx) {
   if (!data.jiJinClaimed) data.jiJinClaimed = [];
   if (!data.collectGacha) data.collectGacha = { pity: 0, exp: 0 };
   if (data.jinJie === undefined) data.jinJie = 0;
-  // 旧存档缺藏品等级时补齐默认 Lv.1
-  if (!data.collectibles || !Object.keys(data.collectibles).length) {
-    data.collectibles = {};
-    (Config.tables.collectibles || []).forEach((c) => {
-      data.collectibles[String(c.id)] = 1;
-    });
-  }
+  // 旧存档补齐 dragonchangpin 藏品等级（缺省 Lv.1，与 FirstGift 一致）
+  if (!data.collectibles) data.collectibles = {};
+  (Config.tables.dragonchangpin || Config.tables.collectibles || []).forEach((c) => {
+    const id = String(c.id);
+    if (data.collectibles[id] == null || data.collectibles[id] === '') {
+      data.collectibles[id] = 1;
+    }
+  });
+  // 主武器药丸必须解锁并常驻装备栏
+  data.weapons = data.weapons || {};
+  data.weapons[MAIN_WEAPON_ID] = data.weapons[MAIN_WEAPON_ID] || { level: 0, unlocked: true };
+  data.weapons[MAIN_WEAPON_ID].unlocked = true;
+  data.equipped = ensureMainWeaponEquipped(data.equipped);
   ensureDayReset();
   ensureTaskDay();
   fillStaminaFull();
@@ -417,17 +457,20 @@ function unlockWeaponWithFragments(weaponId) {
 function toggleEquip(weaponId) {
   const wid = String(weaponId);
   const w = getWeapon(wid);
-  if (!w.unlocked && w.level <= 0) return;
-  let eq = data.equipped || [];
+  if (!w.unlocked && w.level <= 0) return { ok: false, msg: '未解锁' };
+  let eq = (data.equipped || []).map(String);
   const idx = eq.indexOf(wid);
   if (idx >= 0) {
+    if (wid === MAIN_WEAPON_ID) return { ok: false, msg: '该武器不能卸下' };
     eq.splice(idx, 1);
   } else {
-    if (eq.length >= Config.MAX_EQUIP_SLOTS) eq.shift();
+    eq = makeRoomForEquip(eq, wid);
+    if (eq.length >= Config.MAX_EQUIP_SLOTS) return { ok: false, msg: '装备栏已满' };
     eq.push(wid);
   }
-  data.equipped = eq;
+  data.equipped = ensureMainWeaponEquipped(eq);
   save();
+  return { ok: true, msg: idx >= 0 ? '已卸下' : '已装备' };
 }
 
 function isChapterCleared(chapter, diff) {
@@ -576,11 +619,11 @@ function tryCollectibleUpgrade(collectId) {
   if (!row) return { ok: false, msg: '已满级' };
   const needProp = parseInt(row.needPropId, 10);
   const need = parseInt(row.shengjixiaohao, 10);
-  if (getProp(needProp) < need) return { ok: false, msg: '钥匙不足' };
+  if (getProp(needProp) < need) return { ok: false, msg: '碎片不足' };
   addProp(needProp, -need);
   data.collectibles[String(collectId)] = cur + 1;
   save();
-  return { ok: true };
+  return { ok: true, unlocked: cur === 0 };
 }
 
 function getShopState() {
@@ -956,6 +999,7 @@ function getRaw() {
 
 module.exports = {
   SAVE_KEY,
+  MAIN_WEAPON_ID,
   init,
   load,
   save,

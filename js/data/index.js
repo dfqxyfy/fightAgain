@@ -22,6 +22,8 @@ module.exports = {
   levelUpReward: require('./levelUpReward'),
   collectibles: require('./collectibles'),
   collectibleslevel: require('./collectibleslevel'),
+  dragonchangpin: require('./dragonchangpin'),
+  dragoncptz: require('./dragoncptz'),
   sevenday: require('./sevenday'),
   taskReward: require('./taskReward'),
   taskTypeEnum: require('./taskTypeEnum'),

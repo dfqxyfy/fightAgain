@@ -177,12 +177,20 @@ function init() {
     upgradeByTypeLevel[t].sort((a, b) => num(a.id, 0) - num(b.id, 0));
   });
 
+  // 藏品页签原作数据源是 dragonchangpin（非旧表 collectibles）
+  (tables.dragonchangpin || []).forEach((row) => {
+    const item = Object.assign({}, row);
+    if (!item.goodsname) item.goodsname = item.name || '';
+    collectiblesById[String(item.id)] = item;
+  });
+  // 旧表仅作缺省兜底，不覆盖 changpin
   (tables.collectibles || []).forEach((row) => {
-    collectiblesById[row.id] = row;
+    const id = String(row.id);
+    if (!collectiblesById[id]) collectiblesById[id] = row;
   });
 
   (tables.collectibleslevel || []).forEach((row) => {
-    const cid = row.collectiblesId;
+    const cid = String(row.collectiblesId);
     if (!collectLevelRows[cid]) collectLevelRows[cid] = [];
     collectLevelRows[cid].push(row);
   });
@@ -651,9 +659,20 @@ module.exports = {
     init();
     return collectiblesById[String(id)];
   },
+  getAllCollectibles() {
+    init();
+    return (tables.dragonchangpin || [])
+      .slice()
+      .sort((a, b) => num(a.id, 0) - num(b.id, 0))
+      .map((row) => collectiblesById[String(row.id)] || row);
+  },
   getCollectibleLevels(id) {
     init();
     return collectLevelRows[String(id)] || [];
+  },
+  getCollectibleSuits() {
+    init();
+    return (tables.dragoncptz || []).slice().sort((a, b) => num(a.id, 0) - num(b.id, 0));
   },
   tables,
 };
