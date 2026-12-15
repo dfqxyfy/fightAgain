@@ -255,6 +255,18 @@ function getWeaponLevelRow(weaponId, level) {
   return rows[level - 1] || rows[rows.length - 1] || null;
 }
 
+/**
+ * 仓库详情用武器专属词条（对齐 UI_EquipInfo.ShowCiTiao）：
+ * weaponId 匹配且 jiesuo > 0，按解锁等级排序。
+ */
+function getWeaponCitiao(weaponId) {
+  init();
+  const wid = String(weaponId);
+  return words
+    .filter((w) => String(w.weaponId) === wid && num(w.jiesuo, 0) > 0)
+    .sort((a, b) => num(a.jiesuo, 0) - num(b.jiesuo, 0));
+}
+
 function getUpgradeRows(type) {
   init();
   return upgradeByTypeLevel[String(type)] || [];
@@ -618,6 +630,7 @@ module.exports = {
   MAX_EQUIP_SLOTS,
   getWeaponLevels,
   getWeaponLevelRow,
+  getWeaponCitiao,
   getUpgradeRows,
   getUpgradeRow,
   getMaxUpgradeLevel,

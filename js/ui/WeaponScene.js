@@ -46,7 +46,14 @@ function listWeaponIds() {
   ];
 }
 
-/** 与局内 WeaponRuntime 一致：skillAttack × (1 + ΣaddAtk/100) */
+function stripHtml(s) {
+  return String(s || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** 对齐原作 GetWaiBuJiaCheng：已升等级行的 addAtk 之和 */
 function weaponLevelAddAtk(wid, level) {
   let add = 0;
   for (let lv = 1; lv <= (level || 0); lv++) {
@@ -56,10 +63,61 @@ function weaponLevelAddAtk(wid, level) {
   return add;
 }
 
+/**
+ * 对齐 UI_EquipInfo：
+ * round(playerAtk * skillAttack/100 * (1 + addAtk/100))
+ */
 function weaponDisplayDamage(skill, level) {
-  const base = parseFloat(skill && skill.skillAttack) || 100;
+  const attrs = PlayerData.computeAttributes();
+  const atk = attrs.attack || 0;
+  const coef = (parseFloat(skill && skill.skillAttack) || 100) / 100;
   const add = weaponLevelAddAtk(skill && skill.id, level);
-  return Math.round(base * (1 + add / 100));
+  return Math.round(atk * coef * (1 + add / 100));
+}
+
+function weaponDisplayCd(skill) {
+  const attrs = PlayerData.computeAttributes();
+  const endCd = attrs.cd != null ? attrs.cd : 1;
+  const base = parseFloat(skill && skill.skillcd) || 1;
+  return (endCd * base).toFixed(1);
+}
+
+function weaponDisplayRange(skill) {
+  const bid = Config.getSkillPrimaryBulletId(skill);
+  const bullet = Config.getBullet(bid);
+  const scope = bullet && bullet.attackscope;
+  if (scope === undefined || scope === null || scope === '') return '近';
+  return String(scope);
+}
+
+/** 局内道具卡文案：优先 skilldescitiao */
+function weaponCardDesc(skill) {
+  if (!skill) return '';
+  return stripHtml(skill.skilldescitiao || skill.skilldesc || '');
+}
+
+function wrapLines(ctx, text, maxW, size, maxLines) {
+  const t = String(text || '');
+  if (!t) return [];
+  ctx.font = `${size}px sans-serif`;
+  const lines = [];
+  let cur = '';
+  for (let i = 0; i < t.length; i++) {
+    const next = cur + t[i];
+    if (ctx.measureText(next).width > maxW && cur) {
+      lines.push(cur);
+      cur = t[i];
+      if (lines.length >= maxLines) break;
+    } else {
+      cur = next;
+    }
+  }
+  if (lines.length < maxLines && cur) lines.push(cur);
+  else if (lines.length >= maxLines && cur) {
+    const last = lines[maxLines - 1] || '';
+    lines[maxLines - 1] = UI.clipText(ctx, last + (cur ? '…' : ''), maxW, size);
+  }
+  return lines.slice(0, maxLines);
 }
 
 function create(w, h) {
@@ -128,7 +186,8 @@ function layout(scene) {
   if (weaponIds.indexOf(scene.selected) < 0) scene.selected = weaponIds[0] || '1';
 
   const tabH = Math.round((110 * scene.w) / 750);
-  const detailH = 128;
+  // 详情：图标+局内卡描述+属性+专属词条+按钮
+  const detailH = Math.round(248 * (scene.w / 750) + 40);
   const slotCount = Config.MAX_EQUIP_SLOTS || 6;
   const slotGap = 6;
   const slotW = Math.floor((scene.w - 24 - slotGap * (slotCount - 1)) / slotCount);
@@ -208,13 +267,15 @@ function drawCard(ctx, btn, selected) {
     else Assets.getImage(iconKey);
   }
   const name = (skill && skill.skillname) || '副武器' + btn.wid;
-  UI.drawOutlinedText(ctx, UI.clipText(ctx, name, btn.w - 8, 11), btn.x + btn.w / 2, btn.y + btn.h * 0.62, 11, '#fff', 'center');
+  UI.drawOutlinedText(ctx, UI.clipText(ctx, name, btn.w - 8, 11), btn.x + btn.w / 2, btn.y + btn.h * 0.58, 11, '#fff', 'center');
   if (btn.unlocked) {
-    UI.drawOutlinedText(ctx, 'Lv.' + (wpn.level || 0), btn.x + btn.w / 2, btn.y + btn.h * 0.74, 10, '#fff566', 'center');
+    // 原作 Item_CardItem：展示 lv.(saveLevel+1)
+    const showLv = (wpn.level || 0) + 1;
+    UI.drawOutlinedText(ctx, 'lv.' + showLv, btn.x + btn.w / 2, btn.y + btn.h * 0.7, 10, '#fff566', 'center');
     const prog = fragmentRatio(btn.wid);
     const barX = btn.x + 8;
     const barW = btn.w - 16;
-    const barY = btn.y + btn.h - 16;
+    const barY = btn.y + btn.h - 18;
     drawKey(ctx, 'res/wareHouse/di_0', barX, barY, barW, 8);
     const fillKey = 'res/wareHouse/jindu_' + quality;
     if (Assets.hasKey(fillKey) && Assets.isLoaded(fillKey)) {
@@ -222,8 +283,14 @@ function drawCard(ctx, btn, selected) {
     } else if (Assets.hasKey(fillKey)) {
       Assets.getImage(fillKey);
     }
+    if (prog.need) {
+      UI.drawOutlinedText(ctx, prog.frag + '/' + prog.need, btn.x + btn.w / 2, barY - 2, 9, '#fff', 'center');
+    }
     const eq = (PlayerData.getRaw().equipped || []).indexOf(btn.wid) >= 0;
     if (eq) UI.drawOutlinedText(ctx, '装', btn.x + btn.w - 10, btn.y + 12, 10, '#9dffb0', 'right');
+    if (String(btn.wid) === '1') {
+      UI.drawOutlinedText(ctx, '主', btn.x + 10, btn.y + 12, 10, '#ffe566', 'left');
+    }
   } else {
     UI.drawOutlinedText(
       ctx,
@@ -308,31 +375,15 @@ function render(ctx, scene) {
   const skill = Config.getSkill(scene.selected);
   const wpn = PlayerData.getWeapon(scene.selected);
   const quality = qualityOf(scene.selected);
-  drawKey(ctx, frameKey(quality), 12, detY, 52, 64);
+  const showLv = (wpn.level || 0) + 1;
+  drawKey(ctx, frameKey(quality), 12, detY + 4, 56, 68);
   const iconKey = Assets.getWeaponIcon(scene.selected);
   if (Assets.hasKey(iconKey) && Assets.isLoaded(iconKey)) {
-    Assets.drawImageFit(ctx, iconKey, 18, detY + 8, 40, 40);
+    Assets.drawImageFit(ctx, iconKey, 18, detY + 12, 44, 44);
+  } else if (Assets.hasKey(iconKey)) {
+    Assets.getImage(iconKey);
   }
-  UI.drawOutlinedText(ctx, (skill && skill.skillname) || '', 72, detY + 14, 15, '#fff');
-  const prog = fragmentRatio(scene.selected);
-  UI.drawOutlinedText(
-    ctx,
-    prog.need ? `碎片 ${prog.frag}/${prog.need}` : '已满级',
-    72,
-    detY + 34,
-    12,
-    UI.COLORS.gold
-  );
-  UI.drawOutlinedText(
-    ctx,
-    skill
-      ? `Lv.${wpn.level || 0}  伤害 ${weaponDisplayDamage(skill, wpn.level || 0)}  冷却 ${skill.skillcd}s`
-      : '',
-    72,
-    detY + 52,
-    11,
-    '#d7e4f2'
-  );
+  UI.drawOutlinedText(ctx, (skill && skill.skillname) || '', 78, detY + 16, 15, '#fff');
   if (!isUnlocked(scene.selected)) {
     UI.drawOutlinedText(ctx, unlockText(skill), scene.w - 18, detY + 16, 11, '#ffd0d0', 'right');
   } else if (equipped.indexOf(scene.selected) >= 0) {
@@ -347,10 +398,73 @@ function render(ctx, scene) {
     );
   }
 
-  scene.upBtn = { x: 16, y: detY + 78, w: (scene.w - 44) / 2, h: 36 };
-  scene.eqBtn = { x: scene.w / 2 + 6, y: detY + 78, w: (scene.w - 44) / 2, h: 36 };
+  // 描述对齐局内道具卡：skilldescitiao
+  const desc = weaponCardDesc(skill);
+  const descLines = wrapLines(ctx, desc, scene.w - 96, 11, 3);
+  descLines.forEach((line, i) => {
+    UI.drawOutlinedText(ctx, line, 78, detY + 36 + i * 14, 11, '#e0f7fa');
+  });
+  const afterDescY = detY + 36 + Math.max(1, descLines.length) * 14 + 4;
+
+  const prog = fragmentRatio(scene.selected);
+  UI.drawOutlinedText(
+    ctx,
+    prog.need ? `碎片 ${prog.frag}/${prog.need}` : '已满级',
+    78,
+    afterDescY,
+    11,
+    UI.COLORS.gold
+  );
+
+  // 对齐 UI_EquipInfo 三属性：伤害 / 冷却 / 射程
+  const dmg = skill ? weaponDisplayDamage(skill, wpn.level || 0) : '-';
+  const cd = skill ? weaponDisplayCd(skill) : '-';
+  const range = skill ? weaponDisplayRange(skill) : '-';
+  UI.drawOutlinedText(
+    ctx,
+    `LV.${showLv}  伤害 ${dmg}  冷却 ${cd}s  射程 ${range}`,
+    78,
+    afterDescY + 16,
+    11,
+    '#d7e4f2'
+  );
+
+  // 专属词条（jiesuo>0），锁定项带 LV 解锁前缀
+  const citiao = Config.getWeaponCitiao(scene.selected) || [];
+  const citiaoTop = afterDescY + 34;
+  UI.drawOutlinedText(ctx, '专属词条', 78, citiaoTop, 11, '#ffe566');
+  const maxCi = 3;
+  for (let i = 0; i < Math.min(maxCi, citiao.length); i++) {
+    const w = citiao[i];
+    const needLv = parseInt(w.jiesuo, 10) || 0;
+    const unlocked = showLv >= needLv;
+    const raw = unlocked
+      ? stripHtml(w.citiaomiaoshu || w.citiaobiaoti || '')
+      : `LV${needLv}解锁: ` + stripHtml(w.citiaomiaoshu2 || w.citiaomiaoshu || '');
+    UI.drawOutlinedText(
+      ctx,
+      UI.clipText(ctx, raw, scene.w - 100, 10),
+      78,
+      citiaoTop + 14 + i * 13,
+      10,
+      unlocked ? '#c8f7c5' : '#9aa7b8'
+    );
+  }
+  if (!citiao.length) {
+    UI.drawOutlinedText(ctx, '暂无等级专属词条', 78, citiaoTop + 14, 10, '#9aa7b8');
+  }
+
+  const btnY = detY + scene.detailH - 42;
+  scene.upBtn = { x: 16, y: btnY, w: (scene.w - 44) / 2, h: 36 };
+  scene.eqBtn = { x: scene.w / 2 + 6, y: btnY, w: (scene.w - 44) / 2, h: 36 };
   drawWareButton(ctx, scene.upBtn, '升级');
-  drawWareButton(ctx, scene.eqBtn, scene.selected === '1' ? '主武器' : '装备/卸下');
+  const eqLabel =
+    scene.selected === '1'
+      ? '主武器'
+      : equipped.indexOf(scene.selected) >= 0
+        ? '卸下'
+        : '装备';
+  drawWareButton(ctx, scene.eqBtn, eqLabel);
 
   if (scene.toastT > 0) UI.drawToast(ctx, scene.w, scene.h, scene.toast);
   void bottom;

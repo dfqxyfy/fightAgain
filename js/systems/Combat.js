@@ -61,83 +61,72 @@ function clampPathX(x, width, margin) {
   return Math.max(margin, Math.min(width - margin, x));
 }
 
-/** 屏外加蛇形入场，拉长路线 */
-function prependSerpentine(pts, width, loops) {
-  const margin = 28;
-  const amp = width * 0.38;
-  const first = pts[0] || { x: width * 0.5, y: 0 };
-  const baseY = Math.min(first.y, 0) - 48;
-  const extra = [];
-  extra.push({ x: first.x, y: baseY - loops * 58 });
-  for (let r = 0; r < loops; r++) {
-    const y = baseY - (loops - 1 - r) * 58;
-    const dir = r % 2 === 0 ? 1 : -1;
-    extra.push({ x: clampPathX(width * 0.5 - amp * dir, width, margin), y });
-    extra.push({
-      x: clampPathX(width * 0.5 + amp * dir, width, margin),
-      y: y + 28,
-    });
-  }
-  return extra.concat(pts);
-}
-
-/** 中段插入横折，增加路径里程 */
-function injectSideDetours(pts, width, everyN) {
-  const margin = 28;
-  const amp = width * 0.3;
-  const step = Math.max(2, everyN | 0);
-  const out = [];
-  for (let i = 0; i < pts.length; i++) {
-    out.push(pts[i]);
-    if (i > 2 && i < pts.length - 2 && i % step === 0) {
-      const p = pts[i];
-      const dir = (i / step) % 2 === 0 ? 1 : -1;
-      out.push({ x: clampPathX(p.x + amp * dir, width, margin), y: p.y + 6 });
-      out.push({
-        x: clampPathX(p.x - amp * 0.45 * dir, width, margin),
-        y: p.y + 14,
-      });
-    }
-  }
-  return out;
-}
-
 /**
- * 拉长龙路线：以可见区横折为主，屏外只留很短入场，
- * 避免开局龙头在屏外蛇形里爬很久。
+ * 规律蛇形：每一行只做一次完整左右横扫，再稳步下移。
+ * 禁止短距离前后/上下来回抖折。
  */
-function lengthenDragonRoute(pts, width, height, fenceY, playerX, minLen) {
-  if (!pts || !pts.length) return pts || [];
+function buildRegularSerpentine(width, fenceY, playerX, minLen, opts) {
+  const margin = 32;
+  const amp = width * (opts && opts.amp != null ? opts.amp : 0.38);
+  const left = clampPathX(width * 0.5 - amp, width, margin);
+  const right = clampPathX(width * 0.5 + amp, width, margin);
   const endX = playerX || width * 0.5;
   const endY = fenceY - 6;
-  let core = pts.filter((p) => p.y < fenceY - 4);
-  if (!core.length) core = pts.slice();
+  const startY = -36;
+  const enterFromRight = !!(opts && opts.enterFromRight);
+  const span = Math.max(120, endY - startY);
 
-  const build = (loops, everyN) => {
-    // 屏外最多 1 圈，长度主要靠中段横折
-    let route = prependSerpentine(core, width, Math.min(1, loops));
-    route = injectSideDetours(route, width, everyN);
-    route.push({ x: endX, y: endY });
-    return route;
+  const build = (rows) => {
+    const n = Math.max(4, rows | 0);
+    const pts = [];
+    // 短入场：从屏外一侧进入第一行，不绕圈
+    pts.push({
+      x: enterFromRight ? right : left,
+      y: startY - 50,
+    });
+    for (let r = 0; r < n; r++) {
+      const y = startY + (r / Math.max(1, n - 1)) * (span - 24);
+      const goRight = enterFromRight ? r % 2 === 1 : r % 2 === 0;
+      // 同行两点：只横移，Y 略增保证整体持续下行
+      if (goRight) {
+        pts.push({ x: left, y });
+        pts.push({ x: right, y: y + 10 });
+      } else {
+        pts.push({ x: right, y });
+        pts.push({ x: left, y: y + 10 });
+      }
+    }
+    pts.push({ x: endX, y: endY });
+    return pts;
   };
 
-  let everyN = 3;
-  let route = build(1, everyN);
+  // 行数按目标里程估算：每行约 2*amp 横程
+  const rowLen = Math.max(80, (right - left) * 2);
+  let rows = Math.max(8, Math.ceil((minLen || rowLen * 8) / rowLen));
+  let route = build(rows);
   let guard = 0;
-  const need = Math.max(0, minLen || 0);
-  while (need > 0 && pathLength(densifyPath(route)) < need && guard < 12) {
-    everyN = Math.max(2, everyN - (guard % 2 === 0 ? 1 : 0));
-    // 仍不够长时加密横折，而不是继续加屏外圈数
-    route = build(1, everyN);
-    if (pathLength(densifyPath(route)) < need) {
-      // 再叠一层横折
-      let core2 = route.filter((p) => p.y < fenceY - 4);
-      route = injectSideDetours(core2, width, 2);
-      route.push({ x: endX, y: endY });
-    }
+  while ((minLen || 0) > 0 && pathLength(densifyPath(route)) < minLen && guard < 16) {
+    rows += 2;
+    route = build(rows);
     guard += 1;
   }
   return route;
+}
+
+/**
+ * 全关统一用规律蛇形路线（可参考原表入场左右），
+ * 不再插入短横折/屏外反复绕圈。
+ */
+function lengthenDragonRoute(pts, width, height, fenceY, playerX, minLen) {
+  let enterFromRight = false;
+  if (pts && pts.length) {
+    const first = pts[0];
+    enterFromRight = first.x > width * 0.5;
+  }
+  return buildRegularSerpentine(width, fenceY, playerX, minLen, {
+    enterFromRight,
+    amp: 0.38,
+  });
 }
 
 /** 开局直接从即将入屏处起步，跳过漫长屏外空跑 */
@@ -167,32 +156,12 @@ function loadOfficialWaypoints(pathId, wave, width, height, fenceY, playerX) {
   return pts.map((p) => cocosToCanvas(p, width, height));
 }
 
-/** 无 pathConfig 时按关卡种子合成「从上进入 → 蛇形下压 → 终点贴玩家」的路线 */
+/** 无 pathConfig 时：规律左右横扫下行（与 lengthenDragonRoute 同风格） */
 function buildSyntheticWaypoints(width, height, fenceY, chapter, wave) {
-  const pts = [];
-  const seed = (chapter * 17 + wave * 91) % 97;
-  const margin = 36;
-  // 屏外上方入口（左右交替）
-  const enterX = wave % 2 === 0 ? width * 0.72 : width * 0.28;
-  pts.push({ x: enterX, y: -80 });
-  pts.push({ x: enterX + (wave % 2 === 0 ? -40 : 40), y: 40 });
-
-  // 多圈蛇形下压（对齐截图：从头顶入场 → 折线逼近底栏墙）
-  const rows = 18;
-  for (let r = 0; r < rows; r++) {
-    const y = 40 + r * ((fenceY - 80) / rows);
-    const amp = width * (0.36 + (seed % 5) * 0.012);
-    const dir = (r + wave) % 2 === 0 ? 1 : -1;
-    const x1 = width * 0.5 - amp * dir;
-    const x2 = width * 0.5 + amp * dir;
-    pts.push({ x: Math.max(margin, Math.min(width - margin, x1)), y });
-    pts.push({
-      x: Math.max(margin, Math.min(width - margin, width * 0.5)),
-      y: y + 10,
-    });
-    pts.push({ x: Math.max(margin, Math.min(width - margin, x2)), y: y + 22 });
-  }
-  return pts;
+  return buildRegularSerpentine(width, fenceY, width * 0.5, 0, {
+    enterFromRight: wave % 2 === 0,
+    amp: 0.36 + ((chapter * 3 + wave) % 5) * 0.01,
+  });
 }
 
 function pointOnPath(path, dist) {

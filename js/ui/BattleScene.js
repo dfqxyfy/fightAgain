@@ -404,8 +404,15 @@ function drawWeaponPick(ctx, scene) {
       UI.drawRoundRect(ctx, ix, iy, iconSize, iconSize, 10);
       ctx.fill();
     }
-    UI.drawOutlinedText(ctx, skill.skillname || ('武器' + skill.id), x + cardW / 2, cardY + cardH * 0.7, 13, '#fff', 'center');
-    UI.drawOutlinedText(ctx, `伤害 ${skill.skillAttack || '-'}`, x + cardW / 2, cardY + cardH * 0.84, 11, '#e0f7fa', 'center');
+    UI.drawOutlinedText(ctx, skill.skillname || ('武器' + skill.id), x + cardW / 2, cardY + cardH * 0.62, 13, '#fff', 'center');
+    // 对齐原作 UI_GameWeapon：描述用 skilldescitiao（局内道具卡文案）
+    const desc = stripHtml(skill.skilldescitiao || skill.skilldesc || '');
+    const line1 = desc.slice(0, 12);
+    const line2 = desc.slice(12, 24);
+    UI.drawOutlinedText(ctx, line1 || `伤害 ${skill.skillAttack || '-'}`, x + cardW / 2, cardY + cardH * 0.74, 10, '#e0f7fa', 'center');
+    if (line2) {
+      UI.drawOutlinedText(ctx, line2, x + cardW / 2, cardY + cardH * 0.84, 10, '#e0f7fa', 'center');
+    }
   });
 }
 
