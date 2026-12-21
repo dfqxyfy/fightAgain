@@ -64,22 +64,19 @@ function weaponLevelAddAtk(wid, level) {
 }
 
 /**
- * 对齐 UI_EquipInfo：
- * round(playerAtk * skillAttack/100 * (1 + addAtk/100))
+ * 命令光环攻击 × 法器系数 × 升级 + 法器本身攻击 × 强击%
  */
 function weaponDisplayDamage(skill, level) {
   const attrs = PlayerData.computeAttributes();
-  const atk = attrs.attack || 0;
-  const coef = (parseFloat(skill && skill.skillAttack) || 100) / 100;
   const add = weaponLevelAddAtk(skill && skill.id, level);
-  return Math.round(atk * coef * (1 + add / 100));
+  return Math.round(PlayerData.weaponStrikeAttack(attrs, skill && skill.skillAttack, add));
 }
 
 function weaponDisplayCd(skill) {
   const attrs = PlayerData.computeAttributes();
-  const endCd = attrs.cd != null ? attrs.cd : 1;
+  const cdBoost = Math.max(0.01, attrs.cd != null ? attrs.cd : 1);
   const base = parseFloat(skill && skill.skillcd) || 1;
-  return (endCd * base).toFixed(1);
+  return Math.max(0.1, base / cdBoost).toFixed(1);
 }
 
 function weaponDisplayRange(skill) {

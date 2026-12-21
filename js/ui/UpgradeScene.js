@@ -5,10 +5,26 @@ const PlayerData = require('../core/PlayerData.js');
 const Audio = require('../core/Audio.js');
 
 const TRACKS = [
-  { type: 1, label: '攻击力', desc: '每级 +1 攻击', icon: 'icon_dazao' },
-  { type: 2, label: '暴击率', desc: '每级 +0.1% 暴击', icon: 'shenji_1' },
-  { type: 3, label: '暴击伤害', desc: '每级 +0.2% 暴伤', icon: 'icon_shield' },
+  { type: 1, label: '命令光环', icon: 'icon_dazao' },
+  { type: 2, label: '强击光环', icon: 'shenji_1' },
+  { type: 3, label: '耐久光环', icon: 'icon_shield' },
 ];
+
+function trackDesc(type, nextRow, attrs) {
+  const v = nextRow ? parseFloat(nextRow.addValue) || 0 : 0;
+  if (type === 1) {
+    const add = nextRow ? v : 0;
+    return nextRow ? `所有法器攻击 +${add}` : `当前命令 ${Math.floor(attrs.attack || 0)}`;
+  }
+  if (type === 2) {
+    return nextRow
+      ? `法器本身攻击 +${(v * 100).toFixed(1)}%`
+      : `当前强击 ${(attrs.trueshotPct || 0).toFixed(1)}%`;
+  }
+  return nextRow
+    ? `所有法器冷却加速 +${(v * 100).toFixed(1)}%`
+    : `当前耐久 ${((attrs.cd || 1) * 100).toFixed(1)}%`;
+}
 
 function create(w, h) {
   return {
@@ -26,7 +42,7 @@ function render(ctx, scene) {
   Assets.drawImage(ctx, 'role_1', scene.w / 2 - 36, scene.contentY + 38, 72, 72);
   UI.drawOutlinedText(
     ctx,
-    `攻击 ${Math.floor(attrs.attack)}  暴击 ${(attrs.critChance * 100).toFixed(1)}%  暴伤 ${attrs.critDamagePct || Math.round(attrs.critDamage * 100)}%`,
+    `命令 ${Math.floor(attrs.attack)}  强击 ${(attrs.trueshotPct || 0).toFixed(1)}%  耐久 ${((attrs.cd || 1) * 100).toFixed(1)}%`,
     scene.w / 2,
     scene.contentY + 118,
     12,
@@ -42,8 +58,8 @@ function render(ctx, scene) {
     const jinJie = PlayerData.getRaw().jinJie || 0;
     const max = Config.getMaxUpgradeLevel(tr.type, jinJie);
     UI.drawOutlinedText(ctx, tr.label, 82, y + 28, 16, '#fff');
-    UI.drawOutlinedText(ctx, `${tr.desc}  Lv.${lv}/${max}`, 82, y + 50, 12, UI.COLORS.muted);
     const next = lv < max ? Config.getUpgradeRow(tr.type, lv + 1) : null;
+    UI.drawOutlinedText(ctx, `${trackDesc(tr.type, next, attrs)}  Lv.${lv}/${max}`, 82, y + 50, 12, UI.COLORS.muted);
     const cost = next ? parseInt(next.richNum, 10) : '-';
     UI.drawOutlinedText(ctx, next ? `消耗金币 ${cost}` : '已满级', 82, y + 70, 12, UI.COLORS.gold);
     const btn = { x: scene.w - 112, y: y + 30, w: 96, h: 40, type: tr.type };

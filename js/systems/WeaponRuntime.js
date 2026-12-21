@@ -3,6 +3,7 @@
  * 未注册的 skilllogic 走通用直线弹，仍使用各自 bullet 数值。
  */
 const Config = require('../core/Config.js');
+const PlayerData = require('../core/PlayerData.js');
 
 const DESIGN_H = 1334;
 
@@ -73,9 +74,7 @@ function muzzlePos(state, side) {
 }
 
 function rollDamage(state, w, magnify) {
-  const atk = state.attrs.attack || 0;
-  let dmg = (atk * (w.skillAttack || 100)) / 100;
-  dmg *= 1 + (w.addAtk || 0) / 100;
+  let dmg = PlayerData.weaponStrikeAttack(state.attrs, w.skillAttack, w.addAtk);
   dmg *= state.buffs.dmgMul || 1;
 
   let critChance = (w.skillCritChance || 0) + (state.attrs.critChance || 0);

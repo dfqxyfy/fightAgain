@@ -262,15 +262,18 @@ function tickStamina() {
 }
 
 /**
- * 对齐 HallManager + Const_Hall.PlayerBaseAttribute：
- * - type1 攻击累加（attributeBase + uplevel）
- * - type3 暴击率累加
- * - type4 暴击伤害：表值 /100 存为倍率（如 200 → 2.0）
+ * 角色三轨光环：
+ * - type1 命令光环：给所有法器加固定攻击（attributeBase + uplevel）
+ * - type2 强击光环：只给法器本身攻击加百分比（沿用原暴击轨 addValue）
+ * - type3 耐久光环：所有法器冷却加速
+ * - 暴击 / 暴伤仍可由基础表、藏品、等级奖励、局内祝福提供
  * - GetWaiBuJiaCheng 的武器 addAtk 不进 attack，开战时单独乘
  */
 function computeAttributes() {
-  // attributeBase：按 type 初始化（与 HallManager 一致）
-  let attack = Config.getAttributeBaseByType(1) || Config.getAttributeBase('1') || 0;
+  // attributeBase：按 type 初始化
+  const baseAttack = Config.getAttributeBaseByType(1) || Config.getAttributeBase('1') || 0;
+  let attack = baseAttack;
+  let trueshot = 0;
   let crit = 0;
   let critDamage = 0; // 倍率，如 2.0
   let cd = Config.getAttributeBaseByType(2) || 1;
@@ -283,36 +286,20 @@ function computeAttributes() {
   const lv2 = data.upgradeLevels[2] || 0;
   const lv3 = data.upgradeLevels[3] || 0;
 
-  // uplevel 按行内 attributeId 走 AddValueByType
   for (let i = 1; i <= lv1; i++) {
     const row = Config.getUpgradeRow(1, i);
     if (!row) continue;
-    const aid = parseInt(row.attributeId, 10) || 1;
-    const v = parseFloat(row.addValue) || 0;
-    if (aid === 1) attack += v;
-    else if (aid === 3) crit += v;
-    else if (aid === 4) critDamage += v / 100;
-    else if (aid === 2) cd += v;
+    attack += parseFloat(row.addValue) || 0;
   }
   for (let i = 1; i <= lv2; i++) {
     const row = Config.getUpgradeRow(2, i);
     if (!row) continue;
-    const aid = parseInt(row.attributeId, 10) || 3;
-    const v = parseFloat(row.addValue) || 0;
-    if (aid === 1) attack += v;
-    else if (aid === 3) crit += v;
-    else if (aid === 4) critDamage += v / 100;
-    else if (aid === 2) cd += v;
+    trueshot += parseFloat(row.addValue) || 0;
   }
   for (let i = 1; i <= lv3; i++) {
     const row = Config.getUpgradeRow(3, i);
     if (!row) continue;
-    const aid = parseInt(row.attributeId, 10) || 2;
-    const v = parseFloat(row.addValue) || 0;
-    if (aid === 1) attack += v;
-    else if (aid === 3) crit += v;
-    else if (aid === 4) critDamage += v / 100;
-    else if (aid === 2) cd += v;
+    cd += parseFloat(row.addValue) || 0;
   }
 
   Object.keys(data.collectibles || {}).forEach((cid) => {
@@ -360,16 +347,41 @@ function computeAttributes() {
 
   return {
     attack,
+    baseAttack,
+    trueshot,
+    trueshotPct: Math.round(trueshot * 1000) / 10,
     critChance: crit,
     critDamage,
     critDamagePct: Math.round(critDamage * 100),
     cd,
     weaponAtk,
     staminaCapBonus,
-    playerAtkTotal: attack + weaponAtk,
+    playerAtkTotal: attack + baseAttack * trueshot + weaponAtk,
     jinJie: data.jinJie || 0,
     playerLevel: pLv,
   };
+}
+
+/** 法器本身攻击：开局基础攻 × 法器系数 × 法器升级 */
+function weaponOwnAttack(attrs, skillAttack, addAtk) {
+  const base = (attrs && attrs.baseAttack) || 0;
+  const coef = (parseFloat(skillAttack) || 100) / 100;
+  const lvMul = 1 + (parseFloat(addAtk) || 0) / 100;
+  return base * coef * lvMul;
+}
+
+/**
+ * 法器结算攻击：
+ * 命令光环攻击 × 系数 × 升级 + 法器本身攻击 × 强击%
+ */
+function weaponStrikeAttack(attrs, skillAttack, addAtk) {
+  const command = (attrs && attrs.attack) || 0;
+  const trueshot = (attrs && attrs.trueshot) || 0;
+  const coef = (parseFloat(skillAttack) || 100) / 100;
+  const lvMul = 1 + (parseFloat(addAtk) || 0) / 100;
+  const commandPart = command * coef * lvMul;
+  const ownPart = weaponOwnAttack(attrs, skillAttack, addAtk);
+  return commandPart + ownPart * trueshot;
 }
 
 function getUpgradeLevel(type) {
@@ -1012,6 +1024,8 @@ module.exports = {
   fillStaminaFull,
   tickStamina,
   computeAttributes,
+  weaponOwnAttack,
+  weaponStrikeAttack,
   getUpgradeLevel,
   tryUpgrade,
   tryJinJie,
