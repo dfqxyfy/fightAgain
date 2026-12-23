@@ -285,6 +285,8 @@ function computeAttributes() {
   const lv1 = data.upgradeLevels[1] || 0;
   const lv2 = data.upgradeLevels[2] || 0;
   const lv3 = data.upgradeLevels[3] || 0;
+  const auraSetBonus = getAuraSetBonus(lv1, lv2, lv3);
+  attack += auraSetBonus;
 
   for (let i = 1; i <= lv1; i++) {
     const row = Config.getUpgradeRow(1, i);
@@ -348,6 +350,8 @@ function computeAttributes() {
   return {
     attack,
     baseAttack,
+    auraSetBonus,
+    auraSetCount: getAuraSetCount(lv1, lv2, lv3),
     trueshot,
     trueshotPct: Math.round(trueshot * 1000) / 10,
     critChance: crit,
@@ -384,6 +388,22 @@ function weaponStrikeAttack(attrs, skillAttack, addAtk) {
   return commandPart + ownPart * trueshot;
 }
 
+/** 三道光环每齐满 5 级算一组共鸣 */
+const AURA_SET_STEP = 5;
+/** 每组共鸣加的攻击：约等于同档命令光环 5 级收益，开局总攻从 15 提到 20 */
+const AURA_SET_ATK = 5;
+
+function getAuraSetCount(lv1, lv2, lv3) {
+  const a = lv1 == null ? data.upgradeLevels[1] || 0 : lv1;
+  const b = lv2 == null ? data.upgradeLevels[2] || 0 : lv2;
+  const c = lv3 == null ? data.upgradeLevels[3] || 0 : lv3;
+  return Math.min(Math.floor(a / AURA_SET_STEP), Math.floor(b / AURA_SET_STEP), Math.floor(c / AURA_SET_STEP));
+}
+
+function getAuraSetBonus(lv1, lv2, lv3) {
+  return getAuraSetCount(lv1, lv2, lv3) * AURA_SET_ATK;
+}
+
 function getUpgradeLevel(type) {
   return data.upgradeLevels[type] || 0;
 }
@@ -401,8 +421,13 @@ function tryUpgrade(type) {
   if (!row) return { ok: false, msg: '已满级' };
   const cost = [{ propId: parseInt(row.richType, 10), count: parseInt(row.richNum, 10) }];
   if (!pay(cost)) return { ok: false, msg: '金币不足' };
+  const beforeSets = getAuraSetCount();
   data.upgradeLevels[type] = next;
   save();
+  const afterSets = getAuraSetCount();
+  if (afterSets > beforeSets) {
+    return { ok: true, msg: `三道光环满${afterSets * AURA_SET_STEP}级，攻击 +${AURA_SET_ATK}` };
+  }
   return { ok: true };
 }
 
@@ -1026,6 +1051,10 @@ module.exports = {
   computeAttributes,
   weaponOwnAttack,
   weaponStrikeAttack,
+  getAuraSetCount,
+  getAuraSetBonus,
+  AURA_SET_STEP,
+  AURA_SET_ATK,
   getUpgradeLevel,
   tryUpgrade,
   tryJinJie,

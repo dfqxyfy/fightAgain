@@ -20,7 +20,7 @@ module.exports = [
     "id": "3",
     "name": "特效药片碎片",
     "type": "1",
-    "quality": "3",
+    "quality": "2",
     "icon": "wuqi_3",
     "des": "升级特效药所需要的素材"
   },
@@ -44,7 +44,7 @@ module.exports = [
     "id": "6",
     "name": "卫星风爆碎片",
     "type": "1",
-    "quality": "3",
+    "quality": "2",
     "icon": "wuqi_6",
     "des": "升级卫星风暴所需要的素材"
   },
@@ -60,7 +60,7 @@ module.exports = [
     "id": "8",
     "name": "蝌蚪碎片",
     "type": "1",
-    "quality": "3",
+    "quality": "2",
     "icon": "wuqi_8",
     "des": "升级蝌蚪所需要的素材"
   },
@@ -100,7 +100,7 @@ module.exports = [
     "id": "13",
     "name": "针灸碎片",
     "type": "1",
-    "quality": "2",
+    "quality": "1",
     "icon": "wuqi_13",
     "des": "升级针灸所需要的素材"
   },
@@ -148,7 +148,7 @@ module.exports = [
     "id": "19",
     "name": "按摩棒碎片",
     "type": "1",
-    "quality": "2",
+    "quality": "1",
     "icon": "wuqi_19",
     "des": "升级按摩棒所需要的素材"
   },
@@ -156,7 +156,7 @@ module.exports = [
     "id": "20",
     "name": "医保卡碎片",
     "type": "1",
-    "quality": "",
+    "quality": "1",
     "icon": "wuqi_20",
     "des": "升级医保卡所需要的素材"
   },
@@ -164,7 +164,7 @@ module.exports = [
     "id": "21",
     "name": "一根毛碎片",
     "type": "1",
-    "quality": "3",
+    "quality": "2",
     "icon": "wuqi_21",
     "des": "升级一根毛碎片所需要的素材"
   },
@@ -172,7 +172,7 @@ module.exports = [
     "id": "22",
     "name": "创口贴碎片",
     "type": "1",
-    "quality": "3",
+    "quality": "2",
     "icon": "wuqi_22",
     "des": "升级创可贴所需要的素材"
   },
@@ -188,7 +188,7 @@ module.exports = [
     "id": "24",
     "name": "痛风碎片",
     "type": "1",
-    "quality": "4",
+    "quality": "3",
     "icon": "wuqi_24",
     "des": "升级痛风所需要的素材"
   },
@@ -196,7 +196,7 @@ module.exports = [
     "id": "25",
     "name": "电蚊拍碎片",
     "type": "1",
-    "quality": "4",
+    "quality": "3",
     "icon": "wuqi_25",
     "des": "升级电蚊拍所需要的素材"
   },
@@ -204,7 +204,7 @@ module.exports = [
     "id": "26",
     "name": "液氮机碎片",
     "type": "1",
-    "quality": "4",
+    "quality": "3",
     "icon": "wuqi_26",
     "des": "升级液氮机所需要的素材"
   },
@@ -212,7 +212,7 @@ module.exports = [
     "id": "27",
     "name": "轮盘碎片",
     "type": "1",
-    "quality": "4",
+    "quality": "3",
     "icon": "wuqi_27",
     "des": "升级轮盘所需要的素材"
   },
@@ -220,7 +220,7 @@ module.exports = [
     "id": "31",
     "name": "噬渊之口碎片",
     "type": "1",
-    "quality": "5",
+    "quality": "4",
     "icon": "wuqi_31",
     "des": "升级噬渊之口所需要的素材"
   },
@@ -228,7 +228,7 @@ module.exports = [
     "id": "32",
     "name": "陨天之星碎片",
     "type": "1",
-    "quality": "5",
+    "quality": "4",
     "icon": "wuqi_32",
     "des": "升级陨天之星所需要的素材"
   },
@@ -236,7 +236,7 @@ module.exports = [
     "id": "33",
     "name": "潮汐之石碎片",
     "type": "1",
-    "quality": "5",
+    "quality": "3",
     "icon": "wuqi_33",
     "des": "升级潮汐之石所需要的素材"
   },
@@ -244,7 +244,7 @@ module.exports = [
     "id": "34",
     "name": "机械之心碎片",
     "type": "1",
-    "quality": "5",
+    "quality": "3",
     "icon": "wuqi_34",
     "des": "升级机械之心所需要的素材"
   },
@@ -772,7 +772,7 @@ module.exports = [
     "id": "5031",
     "name": "噬渊之口精粹",
     "type": "5",
-    "quality": "5",
+    "quality": "4",
     "icon": "wuqi_31",
     "des": "解锁噬渊之口所需要的素材"
   },
@@ -780,7 +780,7 @@ module.exports = [
     "id": "5032",
     "name": "陨天之星精粹",
     "type": "5",
-    "quality": "5",
+    "quality": "4",
     "icon": "wuqi_32",
     "des": "解锁陨天之星所需要的素材"
   },
@@ -788,7 +788,7 @@ module.exports = [
     "id": "5033",
     "name": "潮汐之石精粹",
     "type": "5",
-    "quality": "5",
+    "quality": "3",
     "icon": "wuqi_33",
     "des": "解锁潮汐之石所需要的素材"
   },
@@ -796,7 +796,7 @@ module.exports = [
     "id": "5034",
     "name": "机械之心精粹",
     "type": "5",
-    "quality": "5",
+    "quality": "3",
     "icon": "wuqi_34",
     "des": "解锁机械之心所需要的素材"
   }

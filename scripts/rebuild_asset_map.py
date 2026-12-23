@@ -33,7 +33,9 @@ EXTRA_ALIASES = {
     "zhanli_ani": "home/named/ani_zhanLi_zhanli.png",
     "Toolbar_1": "home/named/res_ui_hall_Toolbar_1.png",
     # 主界面底部小熊（本地新资源，透明底）
+    "aura_resonance": "local/named/aura_resonance.png",
     "hall_bear": "local/named/hall_bear.png",
+    "hall_bear_armor_0": "local/named/hall_bear_armor_0.png",
     "xiaoxiong": "local/named/hall_bear.png",
     "cartoon_dragon_head": "local/named/cartoon_dragon_head.png",
     "cartoon_longtou": "local/named/cartoon_dragon_head.png",

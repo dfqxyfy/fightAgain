@@ -145,14 +145,25 @@ function isUnlocked(wid) {
   return !!(wpn.unlocked || wpn.level > 0 || PlayerData.getProp(parseInt(wid, 10)) > 0);
 }
 
+const QUALITY_LABEL = { 1: '绿色', 2: '蓝色', 3: '紫色', 4: '金色' };
+const QUALITY_COLOR = { 1: '#3DDC84', 2: '#3D9CFF', 3: '#B56CFF', 4: '#FFD24A' };
+
 function qualityOf(wid) {
   const skill = Config.getSkill(wid);
   const q = parseInt((skill && skill.quality) || 1, 10) || 1;
-  return Math.max(1, Math.min(5, q));
+  return Math.max(1, Math.min(4, q));
 }
 
 function frameKey(quality) {
-  return 'res/wareHouse/kuang_' + Math.max(1, Math.min(5, quality || 1));
+  return 'res/wareHouse/kuang_' + Math.max(1, Math.min(4, quality || 1));
+}
+
+function sortByQuality(ids) {
+  return ids.slice().sort((a, b) => {
+    const dq = qualityOf(a) - qualityOf(b);
+    if (dq) return dq;
+    return parseInt(a, 10) - parseInt(b, 10);
+  });
 }
 
 function unlockText(skill) {
@@ -160,7 +171,7 @@ function unlockText(skill) {
   if (skill.unlockstr) return skill.unlockstr;
   if (skill.unlockcount) {
     const parts = String(skill.unlockcount).split(',');
-    if (parseInt(skill.quality, 10) > 4) return '精粹解锁';
+    if (parseInt(skill.quality, 10) >= 4) return '精粹解锁';
     if (parts.length >= 2) return '碎片' + (PlayerData.getProp(parseInt(parts[0], 10)) || 0) + '/' + parts[1];
   }
   const chapter = parseInt(skill.unlockchatper, 10);
@@ -208,36 +219,51 @@ function layout(scene) {
 
   scene.itemBtns = [];
   scene.slotBtns = [];
-  const equipped = PlayerData.getRaw().equipped || [];
+  scene.groupHeaders = [];
+  const equipped = (PlayerData.getRaw().equipped || []).map(String).filter(Boolean);
+  const main = equipped.indexOf('1') >= 0 ? ['1'] : [];
+  const rest = sortByQuality(equipped.filter((wid) => wid !== '1'));
+  const shown = main.concat(rest);
   for (let i = 0; i < slotCount; i++) {
     scene.slotBtns.push({
       x: 12 + i * (slotW + slotGap),
       y: slotsY,
       w: slotW,
       h: slotH,
-      wid: equipped[i] || '',
+      wid: shown[i] || '',
       index: i,
     });
   }
 
   let y = listTop + 26 - scene.scroll;
   scene.unlockHeaderY = y - 24;
-  function placeGroup(ids, lockedGroup) {
-    ids.forEach((wid, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const x = 12 + col * (cardW + gap);
-      const cy = y + row * (cardH + gap);
-      scene.itemBtns.push({ x, y: cy, w: cardW, h: cardH, wid, unlocked: !lockedGroup, locked: lockedGroup });
+  function placeColorGroups(ids, lockedGroup) {
+    [1, 2, 3, 4].forEach((q) => {
+      const group = sortByQuality(ids.filter((wid) => qualityOf(wid) === q));
+      if (!group.length) return;
+      scene.groupHeaders.push({
+        y: y,
+        text: QUALITY_LABEL[q],
+        color: QUALITY_COLOR[q],
+        locked: lockedGroup,
+      });
+      y += 22;
+      group.forEach((wid, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = 12 + col * (cardW + gap);
+        const cy = y + row * (cardH + gap);
+        scene.itemBtns.push({ x, y: cy, w: cardW, h: cardH, wid, unlocked: !lockedGroup, locked: lockedGroup });
+      });
+      const rows = Math.ceil(group.length / cols) || 0;
+      y += rows * (cardH + gap) + 6;
     });
-    const rows = Math.ceil(ids.length / cols) || 0;
-    y += rows * (cardH + gap);
   }
 
-  placeGroup(unlocked, false);
+  placeColorGroups(unlocked, false);
   scene.lockHeaderY = y + 4;
   y += 28;
-  placeGroup(locked, true);
+  placeColorGroups(locked, true);
 
   scene.listTop = listTop;
   scene.listH = listH;
@@ -301,6 +327,11 @@ function drawCard(ctx, btn, selected) {
     ctx.fillStyle = 'rgba(8, 12, 24, 0.45)';
     ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
   }
+  if (quality === 4) {
+    ctx.strokeStyle = '#FFD24A';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(btn.x + 2, btn.y + 2, btn.w - 4, btn.h - 4);
+  }
   if (selected) {
     ctx.strokeStyle = '#ffe566';
     ctx.lineWidth = 2;
@@ -333,6 +364,11 @@ function render(ctx, scene) {
     if (slot.wid) {
       const q = qualityOf(slot.wid);
       drawKey(ctx, frameKey(q), slot.x, slot.y, slot.w, slot.h);
+      if (q === 4) {
+        ctx.strokeStyle = '#FFD24A';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4);
+      }
       const iconKey = Assets.getWeaponIcon(slot.wid);
       const icon = Math.floor(slot.w * 0.7);
       if (Assets.hasKey(iconKey) && Assets.isLoaded(iconKey)) {
@@ -356,6 +392,11 @@ function render(ctx, scene) {
   drawKey(ctx, 'res/wareHouse/geban', 16, scene.unlockHeaderY, scene.w - 32, 20);
   drawKey(ctx, 'res/wareHouse/gang_0', 20, scene.unlockHeaderY + 18, scene.w - 40, 4);
   UI.drawOutlinedText(ctx, '已解锁', scene.w / 2, scene.unlockHeaderY + 10, 12, '#fff566', 'center');
+
+  (scene.groupHeaders || []).forEach((hd) => {
+    if (hd.y + 18 < scene.listTop || hd.y > scene.listTop + scene.listH) return;
+    UI.drawOutlinedText(ctx, hd.text, 18, hd.y + 10, 12, hd.color);
+  });
 
   scene.itemBtns.forEach((btn) => {
     if (btn.y + btn.h < scene.listTop || btn.y > scene.listTop + scene.listH) return;
@@ -425,10 +466,13 @@ function render(ctx, scene) {
     11,
     '#d7e4f2'
   );
+  if (skill && skill.atkBuff) {
+    UI.drawOutlinedText(ctx, '攻击增益  ' + skill.atkBuff, 78, afterDescY + 30, 11, QUALITY_COLOR[quality] || '#ffe566');
+  }
 
   // 专属词条（jiesuo>0），锁定项带 LV 解锁前缀
   const citiao = Config.getWeaponCitiao(scene.selected) || [];
-  const citiaoTop = afterDescY + 34;
+  const citiaoTop = afterDescY + (skill && skill.atkBuff ? 48 : 34);
   UI.drawOutlinedText(ctx, '专属词条', 78, citiaoTop, 11, '#ffe566');
   const maxCi = 3;
   for (let i = 0; i < Math.min(maxCi, citiao.length); i++) {

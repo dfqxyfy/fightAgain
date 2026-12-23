@@ -641,6 +641,32 @@ function headKeyFor(seg, battle) {
   return Assets.poseKey('head', skin);
 }
 
+function drawStatusMarks(ctx, s, radius) {
+  if (!s) return;
+  ctx.save();
+  if ((s.stunT || 0) > 0) {
+    ctx.strokeStyle = 'rgba(255, 226, 90, 0.95)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if ((s.slowT || 0) > 0) {
+    ctx.strokeStyle = 'rgba(120, 210, 255, 0.95)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if ((s.vulnT || 0) > 0) {
+    ctx.strokeStyle = 'rgba(214, 120, 255, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, radius + 11, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function render(ctx, scene) {
   const b = scene.battle;
   drawBattlefield(ctx, scene);
@@ -663,6 +689,7 @@ function render(ctx, scene) {
         drawBodySegment(ctx, s, r);
       }
     }
+    drawStatusMarks(ctx, s, r);
     UI.drawOutlinedText(ctx, String(Math.floor(s.hp)), s.x, s.y - 1, 11, '#fff', 'center');
     if (s.boxType) drawChest(ctx, s);
   });
@@ -678,6 +705,7 @@ function render(ctx, scene) {
         else Assets.getImage(hk);
       }
     }
+    drawStatusMarks(ctx, headSeg, hr);
     UI.drawOutlinedText(
       ctx,
       String(Math.floor(Combat.getAliveHp(b))),
@@ -844,6 +872,10 @@ function render(ctx, scene) {
   } else {
     if (pKey) Assets.getImage(pKey);
     drawBear(ctx, b.playerX, cy, pSize);
+  }
+  if (b.weaponBuffUntil && b.time < b.weaponBuffUntil) {
+    const pct = Math.round(((b.weaponBuffMul || 1) - 1) * 100);
+    UI.drawOutlinedText(ctx, '攻击+' + pct + '%', b.playerX, py - 8, 12, '#ffe566', 'center');
   }
 
   (b.floatTexts || []).forEach((f) => {

@@ -351,6 +351,8 @@ function createBattle(chapter, difficulty, width, height) {
       pierce: 0,
       bulletSpeedMul: 1,
     },
+    weaponBuffMul: 1,
+    weaponBuffUntil: 0,
     kills: 0,
     killsSinceBuff: 0,
     wordPicksDone: 0,
@@ -892,7 +894,13 @@ function updateWaveMotion(state, wave, dt) {
   const headLive = (wave.segments || []).find((s) => s.alive);
   const entering = !headLive || headLive.y < 72;
   const entryMul = entering ? 3.2 : 1;
-  const v = Math.max(0.3, wave.bodySpeed * 60 * (state.speedMul || 1) * entryMul);
+  let statusMul = 1;
+  (wave.segments || []).forEach((s) => {
+    if (!s.alive) return;
+    if ((s.stunT || 0) > 0) statusMul = Math.min(statusMul, 0.18);
+    else if ((s.slowT || 0) > 0) statusMul = Math.min(statusMul, 0.62);
+  });
+  const v = Math.max(0.3, wave.bodySpeed * 60 * (state.speedMul || 1) * entryMul * statusMul);
   wave.headDist += v * dt;
 
   if (!wave.segments.some((s) => s.alive)) {
@@ -918,7 +926,8 @@ function getAliveHp(state) {
 
 /** 扣血：只减不增，且不超过 maxHp */
 function applySegmentDamage(s, dmg) {
-  const dealt = Math.max(0, Number(dmg) || 0);
+  let dealt = Math.max(0, Number(dmg) || 0);
+  if ((s.vulnT || 0) > 0) dealt *= s.vulnMul || 1.15;
   const next = Math.max(0, Math.min(s.maxHp, s.hp - dealt));
   s.hp = Math.min(s.hp, next);
   return Math.max(0, dealt);
@@ -972,6 +981,15 @@ function update(state, dt) {
   });
 
   WeaponRuntime.tickDots(state, dt, applySegmentDamage, pushFloat);
+  state.segments.forEach((s) => {
+    if (s.slowT > 0) s.slowT = Math.max(0, s.slowT - dt);
+    if (s.stunT > 0) s.stunT = Math.max(0, s.stunT - dt);
+    if (s.vulnT > 0) s.vulnT = Math.max(0, s.vulnT - dt);
+  });
+  if (state.weaponBuffUntil && state.time >= state.weaponBuffUntil) {
+    state.weaponBuffMul = 1;
+    state.weaponBuffUntil = 0;
+  }
   // DoT 也可能打死段
   state.segments.forEach((s) => {
     if (s.alive && s.hp <= 0) onSegmentKilled(state, s);
@@ -1074,12 +1092,23 @@ function update(state, dt) {
 }
 
 function hurtSegment(state, s, b, color) {
-  applySegmentDamage(s, b.dmg);
-  const shown = Math.max(1, Math.floor(Math.max(0, b.dmg)));
+  const dealt = applySegmentDamage(s, b.dmg);
+  const shown = Math.max(1, Math.floor(Math.max(0, dealt)));
   pushFloat(state, s.x, s.y - 10, '-' + shown, color || (b.isCrit ? '#ff6b6b' : '#fff566'));
   state.hitFx.push({ x: s.x, y: s.y, life: 0.28, r: 8, color: b.tint || '#ffe566' });
   if (b.burn) WeaponRuntime.applyDot(state, s, 'burn', b.dmg);
   if (b.poison) WeaponRuntime.applyDot(state, s, 'poison', b.dmg);
+  if (b.slow) s.slowT = Math.max(s.slowT || 0, 1.6);
+  if (b.stun) s.stunT = Math.max(s.stunT || 0, 0.45);
+  if (b.vuln) {
+    s.vulnT = Math.max(s.vulnT || 0, 2.2);
+    s.vulnMul = 1.18;
+  }
+  if (b.atkBuff) {
+    state.weaponBuffMul = 1.15;
+    state.weaponBuffUntil = (state.time || 0) + 3;
+  }
+  if (b.execute && s.maxHp > 0 && s.hp / s.maxHp <= 0.1) s.hp = 0;
   if (s.hp <= 0) onSegmentKilled(state, s);
 }
 
@@ -1185,7 +1214,12 @@ function explodeAoe(state, b) {
         spinSpeed: 12,
         age: 0,
         hitIds: {},
-        tint: '#ffb347',
+        tint: b.tint || '#ffb347',
+        slow: !!b.slow,
+        stun: !!b.stun,
+        vuln: !!b.vuln,
+        execute: !!b.execute,
+        atkBuff: !!b.atkBuff,
       });
     }
   }

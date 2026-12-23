@@ -114,7 +114,7 @@ function runRound(round) {
 
   const skill1 = Config.getSkill('1');
   check(checks, 'skill1 cd', skill1 && String(skill1.skillcd) === '0.75', skill1 && skill1.skillcd);
-  check(checks, 'skill1 attack', skill1 && String(skill1.skillAttack) === '100', skill1 && skill1.skillAttack);
+  check(checks, 'skill1 attack', skill1 && String(skill1.skillAttack) === '120', skill1 && skill1.skillAttack);
 
   const battle = Combat.createBattle(1, 0, 375, 667);
   (battle.weapons || []).forEach((w) => {

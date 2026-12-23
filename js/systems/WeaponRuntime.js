@@ -76,6 +76,9 @@ function muzzlePos(state, side) {
 function rollDamage(state, w, magnify) {
   let dmg = PlayerData.weaponStrikeAttack(state.attrs, w.skillAttack, w.addAtk);
   dmg *= state.buffs.dmgMul || 1;
+  if (state.weaponBuffUntil && state.time < state.weaponBuffUntil) {
+    dmg *= state.weaponBuffMul || 1;
+  }
 
   let critChance = (w.skillCritChance || 0) + (state.attrs.critChance || 0);
   critChance += state.buffs.crit || 0;
@@ -139,6 +142,11 @@ function spawnLinear(state, w, meta, spreadIndex, spreadTotal, extra) {
     aoeR: (extra && extra.aoeR) || 0,
     burn: !!(extra && extra.burn),
     poison: !!(extra && extra.poison),
+    slow: !!(extra && extra.slow),
+    stun: !!(extra && extra.stun),
+    vuln: !!(extra && extra.vuln),
+    execute: !!(extra && extra.execute),
+    atkBuff: !!(extra && extra.atkBuff),
     bounce: !!(extra && extra.bounce),
     spin: 0,
     spinSpeed: (extra && extra.spinSpeed) || 0,
@@ -172,7 +180,7 @@ function shotCount(state, extra) {
 function fireGeneric(state, w) {
   const n = Math.max(1, state.buffs.projectiles | 0);
   const meta = metaOf(w, '1');
-  for (let i = 0; i < n; i++) spawnLinear(state, w, meta, i, n, null);
+  for (let i = 0; i < n; i++) spawnLinear(state, w, meta, i, n, { tint: '#8ED8FF' });
 }
 
 /** 药丸：多弹直线（弹数受词条 projectiles） */
@@ -194,7 +202,7 @@ function fireJiuJin(state, w) {
       angle: -Math.PI / 2 + side,
       life: 3.4,
       spinSpeed: 9,
-      tint: '#ff8a3d',
+      tint: '#FF9A4A',
     });
   }
 }
@@ -210,7 +218,7 @@ function fireZhongDu(state, w) {
       anim: 'pulse',
       life: 3.2,
       scale: Math.max(0.9, meta.scale || 1),
-      tint: '#7dce6a',
+      tint: '#B7F0E0',
     });
   }
 }
@@ -249,7 +257,7 @@ function fireDiLei(state, w) {
     anim: 'grow',
     life: 0.48,
     aoeR: 58 + (metaOf(w, '40').scale || 1) * 18,
-    tint: '#d9c29a',
+    tint: '#7ED36A',
   });
 }
 
@@ -271,7 +279,8 @@ function fireLiuXing(state, w) {
       aoeR: 70,
       scale: Math.max(1.1, meta.scale || 1.2),
       fragments: 3,
-      tint: '#ffb347',
+      tint: '#FFB347',
+      atkBuff: true,
       spinSpeed: 6,
     });
     if (b) {
@@ -307,11 +316,11 @@ function fireBeam(state, w, tint, width) {
   }
 }
 
-function fireSlash(state, w, tint, radius) {
+function fireSlash(state, w, tint, radius, extra) {
   const meta = metaOf(w, '9');
   const n = shotCount(state, 0);
   for (let i = 0; i < n; i++) {
-    const b = spawnLinear(state, w, meta, 0, 1, {
+    const b = spawnLinear(state, w, meta, 0, 1, Object.assign({
       kind: 'slash',
       anim: 'slash',
       life: 0.38,
@@ -321,7 +330,7 @@ function fireSlash(state, w, tint, radius) {
       spinSpeed: 14,
       x: state.playerX + (i - (n - 1) / 2) * 18,
       y: (state.muzzleY || state.playerY) - 36,
-    });
+    }, extra || {}));
     if (b) {
       b.vx = 0;
       b.vy = -40;
@@ -386,11 +395,11 @@ function fireTornado(state, w) {
   }
 }
 
-function fireWave(state, w, tint) {
+function fireWave(state, w, tint, extra) {
   const meta = metaOf(w, '53');
   const n = shotCount(state, 0);
   for (let i = 0; i < n; i++) {
-    spawnLinear(state, w, meta, i, n, {
+    spawnLinear(state, w, meta, i, n, Object.assign({
       kind: 'wave',
       anim: 'pulse',
       life: 1.5,
@@ -399,7 +408,7 @@ function fireWave(state, w, tint) {
       scale: Math.max(1, meta.scale || 1),
       speedMul: 0.7,
       tint: tint || '#8fd0ff',
-    });
+    }, extra || {}));
   }
 }
 
@@ -410,7 +419,8 @@ function fireChain(state, w) {
     anim: 'beam',
     life: 0.28,
     scale: 0.8,
-    tint: '#9ad7ff',
+    tint: '#9AD7FF',
+    vuln: true,
   });
   if (b) {
     b.vx = 0;
@@ -463,41 +473,47 @@ const HANDLERS = {
   SkillZhongDu: fireZhongDu,
   SkillDiLei: fireDiLei,
   SkillLiuXing: fireLiuXing,
-  SkillYiLiao: function (state, w) { fireBeam(state, w, '#7fe7ff', 14); },
-  SkillJiGuang: function (state, w) { fireBeam(state, w, '#b48cff', 22); },
-  SkillDaShouShuDao: function (state, w) { fireSlash(state, w, '#f2f2f2', 86); },
-  SkillMinXiaoDao: function (state, w) { fireSpinShot(state, w, { tint: '#d7ecff', pierce: 2 }); },
-  SkillZhuaZhi: function (state, w) { fireSlash(state, w, '#c9a27a', 74); },
-  SkillDianWenPai: function (state, w) { fireSlash(state, w, '#9ad7ff', 92); },
+  SkillYiLiao: function (state, w) { fireBeam(state, w, '#C6F27A', 14); },
+  SkillJiGuang: function (state, w) { fireBeam(state, w, '#F0D27A', 22); },
+  SkillDaShouShuDao: function (state, w) { fireSlash(state, w, '#5EDC8A', 86); },
+  SkillMinXiaoDao: function (state, w) { fireSpinShot(state, w, { tint: '#E8F2FF', pierce: 2 }); },
+  SkillZhuaZhi: function (state, w) { fireSlash(state, w, '#7ED36A', 74); },
+  SkillDianWenPai: function (state, w) { fireSlash(state, w, '#9AD7FF', 92, { vuln: true }); },
   SkillLiangMao: function (state, w) {
-    dropAtTarget(state, w, metaOf(w, '35'), { anim: 'slam', life: 0.42, aoeR: 72, tint: '#e8d2a8' });
+    dropAtTarget(state, w, metaOf(w, '35'), { anim: 'slam', life: 0.42, aoeR: 72, tint: '#F3E2B8' });
   },
   SkillMoGuYun: function (state, w) {
-    dropAtTarget(state, w, metaOf(w, '10'), { anim: 'grow', life: 0.7, aoeR: 88, scale: 1.4, tint: '#c9a0ff' });
+    dropAtTarget(state, w, metaOf(w, '10'), { anim: 'grow', life: 0.7, aoeR: 88, scale: 1.4, tint: '#D7C07A' });
   },
-  SkillBingHua: function (state, w) { fireBurst(state, w, { tint: '#d7f1ff', aoeR: 70 }); },
-  SkillXuWu: function (state, w) { fireSpinShot(state, w, { more: 2, spread: 0.22, tint: '#9ad0a0' }); },
-  SkillBangZhi: function (state, w) { fireSpinShot(state, w, { tint: '#f4e1c1', spinSpeed: 14 }); },
-  SkillKeDou: function (state, w) { fireSpinShot(state, w, { pierce: 3, tint: '#ffe28a', anim: 'fly' }); },
-  SkillLongTong: function (state, w) { fireSpinShot(state, w, { more: 2, spread: 0.32, tint: '#8fd0a8', scale: 1 }); },
+  SkillBingHua: function (state, w) { fireBurst(state, w, { tint: '#B9ECFF', aoeR: 70 }); },
+  SkillXuWu: function (state, w) { fireSpinShot(state, w, { more: 2, spread: 0.22, tint: '#7BC47A' }); },
+  SkillBangZhi: function (state, w) { fireSpinShot(state, w, { tint: '#F4F0D8', spinSpeed: 14 }); },
+  SkillKeDou: function (state, w) { fireSpinShot(state, w, { pierce: 3, tint: '#C8E07A', anim: 'fly' }); },
+  SkillLongTong: function (state, w) { fireSpinShot(state, w, { more: 2, spread: 0.32, tint: '#E0B15A', scale: 1, slow: true }); },
   SkillJiaZhi: function (state, w) {
     fireSpinShot(state, w, { bounce: true, kind: 'bounce', life: 3.2, tint: '#e8c8a0' });
   },
   SkillChuChangQi: fireChain,
-  SkillAnMoBang: function (state, w) { fireSpinShot(state, w, { tint: '#f0c0d0', scale: 1.1 }); },
+  SkillAnMoBang: function (state, w) { fireSpinShot(state, w, { tint: '#C99562', scale: 1.1, stun: true }); },
   SkillBandage: function (state, w) {
-    fireSpinShot(state, w, { bounce: true, kind: 'bounce', life: 3.1, tint: '#f7f1e4' });
+    fireSpinShot(state, w, { bounce: true, kind: 'bounce', life: 3.1, tint: '#E0A15A' });
   },
-  SkillRotionDao: function (state, w) { fireOrbit(state, w, '#e8eefc'); },
-  SkillLunPan: function (state, w) { fireOrbit(state, w, '#ffd27a'); },
+  SkillRotionDao: function (state, w) { fireOrbit(state, w, '#8FCB6E'); },
+  SkillLunPan: function (state, w) {
+    fireOrbit(state, w, '#FFD27A');
+    if (Math.random() < 0.4) {
+      state.weaponBuffMul = 1.18;
+      state.weaponBuffUntil = (state.time || 0) + 4;
+    }
+  },
   SkillLongJuanFeng: fireTornado,
-  SkillChongJiBo: function (state, w) { fireWave(state, w, '#b9ecff'); },
+  SkillChongJiBo: function (state, w) { fireWave(state, w, '#B9ECFF', { slow: true }); },
   SkillHaiLang: function (state, w) { fireWave(state, w, '#6ec6ff'); },
   SkillChaoXi: function (state, w) { fireWave(state, w, '#4aa3d8'); },
   SkillMiXue: function (state, w) { fireBurst(state, w, { tint: '#f4f7ff', aoeR: 60 }); },
   SkillReWen: function (state, w) { fireBurst(state, w, { tint: '#ff8aa8', aoeR: 66 }); },
-  SkillDaZui: function (state, w) { fireToward(state, w, { kind: 'burst', scale: 1.5, aoeR: 78, tint: '#d96b6b', fallback: '59' }); },
-  SkillJiXie: function (state, w) { fireToward(state, w, { kind: 'burst', scale: 1.3, aoeR: 74, tint: '#b8c0cc', fallback: '65' }); },
+  SkillDaZui: function (state, w) { fireToward(state, w, { kind: 'burst', scale: 1.5, aoeR: 78, tint: '#FFD24A', fallback: '59', execute: true }); },
+  SkillJiXie: function (state, w) { fireToward(state, w, { kind: 'burst', scale: 1.3, aoeR: 74, tint: '#C4B48A', fallback: '65' }); },
 };
 
 function fireSecondary(state, w) {
@@ -543,8 +559,8 @@ function tickDots(state, dt, applySegmentDamage, pushFloat) {
       d.acc += dt;
       while (d.acc >= d.tick && d.life > 0) {
         d.acc -= d.tick;
-        applySegmentDamage(s, d.dmg);
-        pushFloat(state, s.x, s.y - 8, '-' + Math.floor(d.dmg), d.kind === 'poison' ? '#9b59b6' : '#e67e22');
+        const dealt = applySegmentDamage(s, d.dmg);
+        pushFloat(state, s.x, s.y - 8, '-' + Math.floor(dealt), d.kind === 'poison' ? '#9b59b6' : '#e67e22');
       }
     });
     s.dots = s.dots.filter((d) => d.life > 0);
